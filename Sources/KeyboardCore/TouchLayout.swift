@@ -1,0 +1,62 @@
+/// The keys of an on-screen keyboard: rows of what each key types.
+public struct TouchLayout: Sendable {
+    public enum Shift: Sendable { case off, once, locked }
+
+    /// Lowercase. The last row shares its line with Shift and Delete.
+    public var letters: [[String]]
+    public var numbers: [[String]]
+    public var symbols: [[String]]
+
+    /// What a letter key types with Shift.
+    public static func text(for key: String, shift: Shift) -> String {
+        switch shift {
+        case .off: return key
+        // և has no capital of its own, and it is not written ԵՒ as Unicode has it.
+        case .once: return key == "և" ? "Եվ" : key.uppercased()
+        case .locked: return key == "և" ? "ԵՎ" : key.uppercased()
+        }
+    }
+
+    /// The Mac layout refitted to a phone: the number row's letters on top, and
+    /// խ ծ շ moved in from the bracket keys.
+    public static let easternPhonetic = TouchLayout(
+        letters: [
+            ["է", "թ", "փ", "ձ", "ջ", "և", "ր", "չ", "ճ", "ժ"],
+            ["ք", "ո", "ե", "ռ", "տ", "ը", "ւ", "ի", "օ", "պ"],
+            ["ա", "ս", "դ", "ֆ", "գ", "հ", "յ", "կ", "լ", "խ", "ծ"],
+            ["զ", "ղ", "ց", "վ", "բ", "ն", "մ", "շ"],
+        ],
+        numbers: [
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+            ["-", "/", ":", ";", "(", ")", "֏", "«", "»", "\""],
+            ["։", ",", "\u{2024}", "\u{055D}", "\u{055E}", "\u{055C}", "\u{055B}"],
+        ],
+        symbols: [
+            ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
+            ["_", "\\", "|", "~", "<", ">", "$", "€", "&", "@"],
+            [".", "?", "!", "'", "…", "\u{058A}", "•"],
+        ]
+    )
+
+    /// Pairs of letters whose keys touch, in both directions.
+    func neighbouringLetters() -> [(UInt8, UInt8)] {
+        let widest = Double(letters.map(\.count).max() ?? 0)
+        var placed: [(code: UInt8, x: Double, y: Double)] = []
+        for (y, row) in letters.enumerated() {
+            // Rows fill the width, except the last, which sits between Shift and Delete.
+            let isLast = y == letters.count - 1
+            let width = isLast ? 1 : widest / Double(row.count)
+            let start = isLast ? (widest - Double(row.count)) / 2 : 0
+            for (x, key) in row.enumerated() {
+                guard let codes = ArmenianText.encode(key), codes.count == 1 else { continue }
+                placed.append((codes[0], start + (Double(x) + 0.5) * width, Double(y)))
+            }
+        }
+        return placed.flatMap { a in
+            placed.filter { b in
+                let dx = a.x - b.x, dy = a.y - b.y
+                return a.code != b.code && dx * dx + dy * dy < 1.7
+            }.map { (a.code, $0.code) }
+        }
+    }
+}

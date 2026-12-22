@@ -3,7 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "ArmenianKeyboard",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS(.v13), .iOS(.v16)],
+    // The iPhone keyboard uses the same typing rules and words.
+    products: [.library(name: "KeyboardCore", targets: ["KeyboardCore"])],
     targets: [
         // Layout and typing rules. No AppKit, so it can be tested on its own.
         .target(name: "KeyboardCore"),

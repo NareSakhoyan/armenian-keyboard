@@ -51,6 +51,7 @@ public final class Speller {
 
     /// Tells the speller which keys touch, so it can guess slips of the finger.
     public func use(_ layout: KeyLayout) { typos = TypoModel(layout: layout) }
+    public func use(_ layout: TouchLayout) { typos = TypoModel(neighbours: layout.neighbouringLetters()) }
 
     /// Loads the word files from a folder.
     public convenience init?(resources: URL) {
