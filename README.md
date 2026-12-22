@@ -102,6 +102,8 @@ macOS switches smart keyboards off in password fields, so ԱԲԳ can't type ther
 - `Sources/AccuracyCheck`: measures autocorrect on a text file
 - `tools`: builds the word data. See [Resources/SOURCES.md](Resources/SOURCES.md).
 - `scripts/test.sh`: runs the tests
+- `DOC_PICTURES=docs scripts/test.sh --filter DocPictures`: redraws the layout
+  and setup-window pictures above from the app's own views
 - `scripts/package.sh`: makes the download. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License and credits
