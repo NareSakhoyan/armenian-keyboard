@@ -1,0 +1,221 @@
+import KeyboardCore
+import UIKit
+
+/// The keyboard iOS shows. Letters go into the text field as they are tapped;
+/// the typing engine shared with the Mac keyboard suggests and corrects.
+final class KeyboardViewController: UIInputViewController {
+    private let session = TypingSession()
+    private let store = WordStore.shared
+    private lazy var target = DocumentTarget(keyboard: self)
+
+    private let bar = SuggestionBar()
+    private let keys = KeysView()
+    private var barHeight: NSLayoutConstraint?
+    private var height: NSLayoutConstraint?
+
+    private var lastShiftTap: TimeInterval = 0
+    /// The last key was a tapped suggestion, which put a space after its word.
+    private var addedSpace = false
+    private var check: DispatchWorkItem?
+
+    override func loadView() {
+        view = ClickingView(frame: .zero, inputViewStyle: .keyboard)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // The keys come last, so a letter's preview can cover the suggestions.
+        for part in [bar, keys] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(part)
+        }
+        let barHeight = bar.heightAnchor.constraint(equalToConstant: 40)
+        self.barHeight = barHeight
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: view.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            barHeight,
+            keys.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            keys.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 1),
+            keys.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -1),
+            keys.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -2),
+        ])
+
+        keys.onKey = { [weak self] in self?.press($0) }
+        keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
+        bar.onChoose = { [weak self] in self?.choose($0) }
+
+        session.onLearn = { [store] in store.learn($0) }
+        session.onLearnPhrase = { [store] in store.phrasesChanged() }
+        session.speller = store.speller
+        store.onLoad = { [weak self] in
+            self?.session.speller = self?.store.speller
+            self?.refresh()
+        }
+        store.load()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        fitScreen()
+        resync()
+        // A field that asks for numbers gets them first.
+        let numeric: [UIKeyboardType] = [.numberPad, .decimalPad, .numbersAndPunctuation, .phonePad]
+        keys.page = numeric.contains(textDocumentProxy.keyboardType ?? .default) ? .numbers : .letters
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        followApp()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        fitScreen()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        store.save()
+    }
+
+    /// Five rows of keys need to be lower than the system's four.
+    private func fitScreen() {
+        let isWide = traitCollection.verticalSizeClass == .compact // a phone on its side
+        let bar: CGFloat = isWide ? 30 : 40, row: CGFloat = isWide ? 32 : 44
+        let total = bar + 5 * row + 2
+        if barHeight?.constant != bar { barHeight?.constant = bar }
+        if let height {
+            if height.constant != total { height.constant = total }
+        } else {
+            let height = view.heightAnchor.constraint(equalToConstant: total)
+            height.priority = UILayoutPriority(999)
+            height.isActive = true
+            self.height = height
+        }
+    }
+
+    // MARK: Changes this keyboard didn't make
+
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        followApp()
+        if !target.matchesApp { resync() }
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        if !target.matchesApp { resync() }
+    }
+
+    /// Some apps ask for a dark keyboard while the phone is in light mode, and
+    /// phones with a Home button need a key that switches keyboards.
+    private func followApp() {
+        overrideUserInterfaceStyle = textDocumentProxy.keyboardAppearance == .dark ? .dark : .unspecified
+        // iOS only knows the answer once the keyboard is on screen.
+        if view.window != nil { keys.showsGlobe = needsInputModeSwitchKey }
+    }
+
+    /// The caret is somewhere new, so the word and what came before it are read again.
+    private func resync() {
+        session.caretMoved()
+        target.sync()
+        refresh()
+    }
+
+    /// iOS reports the field's text a moment late. Once typing pauses, this makes
+    /// sure the field holds what the keyboard thinks it typed.
+    private func checkSoon() {
+        check?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if self.session.isCorrectionWaiting {
+                _ = self.session.finishWaitingCorrection(in: self.target, isLastTry: true)
+            }
+            if !self.target.matchesApp { self.resync() }
+        }
+        self.check = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: check)
+    }
+
+    // MARK: Keys
+
+    private func press(_ key: Key) {
+        let followsSuggestion = addedSpace
+        addedSpace = false
+        switch key {
+        case .text(let text):
+            // "word," rather than "word ," after a tapped suggestion.
+            if followsSuggestion, ",։.․՝;:!?)»".contains(text), target.before.hasSuffix(" ") {
+                target.deleteBackward()
+                session.caretMoved()
+            }
+            session.type(text, in: target)
+        case .space:
+            session.type(" ", in: target)
+            keys.page = .letters
+        case .enter:
+            session.endLine()
+            target.insert("\n")
+        case .delete:
+            if !session.deleteBackward(in: target) { target.deleteBackward() }
+        case .shift:
+            return tapShift()
+        case .show(let page):
+            return keys.page = page
+        case .globe:
+            return advanceToNextInputMode()
+        }
+        refresh()
+        checkSoon()
+    }
+
+    private func choose(_ index: Int) {
+        session.choose(index, in: target)
+        addedSpace = true
+        refresh()
+        checkSoon()
+    }
+
+    /// One tap for one capital, two quick taps for capitals until tapped again.
+    private func tapShift() {
+        let now = Date.timeIntervalSinceReferenceDate
+        if keys.shift == .locked {
+            keys.shift = .off
+        } else if now - lastShiftTap < 0.4 {
+            keys.shift = .locked
+        } else {
+            keys.shift = keys.shift == .off ? .once : .off
+        }
+        lastShiftTap = now
+    }
+
+    private func refresh() {
+        bar.show(Array(session.suggestions.prefix(3)))
+        if keys.shift != .locked { keys.shift = startsWithCapital ? .once : .off }
+    }
+
+    /// The field is empty or a sentence just ended, and the app wants capitals there.
+    private var startsWithCapital: Bool {
+        let before = target.before
+        switch textDocumentProxy.autocapitalizationType ?? .sentences {
+        case .none:
+            return false
+        case .allCharacters:
+            return true
+        case .words:
+            return before.last.map { $0.isWhitespace } ?? true
+        default:
+            guard let last = before.last else { return true }
+            if last.isNewline { return true }
+            guard last == " " else { return false }
+            return before.last { $0 != " " }.map { "։.!?…\n".contains($0) } ?? true
+        }
+    }
+}
+
+/// Lets the keys click like the system keyboard's.
+private final class ClickingView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
+}

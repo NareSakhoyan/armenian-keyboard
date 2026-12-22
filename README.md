@@ -95,10 +95,21 @@ plain layouts and for a fixed list of Apple's own smart keyboards. Pick
 
 macOS switches smart keyboards off in password fields, so ԱԲԳ can't type there.
 
+## iPhone
+
+The `ios` folder holds an iPhone app with the same keyboard. It uses the word
+data and typing rules of the Mac keyboard, shows suggestions in a bar above the
+keys, and does not ask for Full Access.
+
+It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`
+in Xcode 16 or later, pick an iPhone simulator and run. Then add the keyboard in
+Settings > General > Keyboard > Keyboards > Add New Keyboard.
+
 ## Develop
 
 - `Sources/KeyboardCore`: layout, dictionary and typing rules, with no user interface
 - `Sources/InputMethod`: the InputMethodKit layer, popup and menu
+- `ios`: the iPhone app and its keyboard extension
 - `Sources/AccuracyCheck`: measures autocorrect on a text file
 - `tools`: builds the word data. See [Resources/SOURCES.md](Resources/SOURCES.md).
 - `scripts/test.sh`: runs the tests
