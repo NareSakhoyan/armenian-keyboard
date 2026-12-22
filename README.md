@@ -105,6 +105,10 @@ It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`
 in Xcode 16 or later, pick an iPhone simulator and run. Then add the keyboard in
 Settings > General > Keyboard > Keyboards > Add New Keyboard.
 
+[docs/APP-STORE.md](docs/APP-STORE.md) has the steps and the store text for
+publishing it, and [docs/PRIVACY.md](docs/PRIVACY.md) is the privacy policy for
+both keyboards.
+
 ## Develop
 
 - `Sources/KeyboardCore`: layout, dictionary and typing rules, with no user interface

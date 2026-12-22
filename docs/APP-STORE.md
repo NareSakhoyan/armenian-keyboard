@@ -1,0 +1,117 @@
+# Publishing the iPhone app
+
+The app is in `ios/`. Its ID is `io.github.armkeyboard.ios` and the keyboard inside
+it is `io.github.armkeyboard.ios.keyboard`. Never change either after the first
+release: people who have the app would stop getting updates.
+
+## Before the first upload
+
+1. Publish this repository at `https://github.com/NareSakhoyan/armenian-keyboard`.
+   The app links to the privacy policy there, and App Review opens that link. If
+   the address is different, change `Links` in `ios/App/ArmenianKeyboardApp.swift`
+   and the addresses below.
+2. Try the keyboard on a real iPhone (step 4 of the next list does this through
+   TestFlight). The simulator can't show how fast typing with two thumbs feels.
+
+## On the Apple developer account
+
+The account needs a paid Apple Developer Program membership. These steps are done
+by the account's owner, signed in to Xcode on a Mac that has this folder.
+
+1. In [App Store Connect](https://appstoreconnect.apple.com), choose **Apps**, then
+   **+** and **New App**: platform iOS, the name below, primary language English,
+   bundle ID `io.github.armkeyboard.ios`, SKU `abg-keyboard-ios`. If the bundle ID
+   is not in the list yet, do step 2 first; Xcode registers it.
+2. Open `ios/ArmenianKeyboard.xcodeproj` in Xcode. For both targets,
+   **ArmenianKeyboard** and **Keyboard**, open **Signing & Capabilities** and pick
+   the team.
+3. Choose **Any iOS Device** as the destination, then **Product > Archive**. In the
+   window that opens, choose **Distribute App**, **App Store Connect**, **Upload**.
+4. In App Store Connect, open **TestFlight**, add yourselves as internal testers
+   and install the build from the TestFlight app on a phone. Type with it in a few
+   apps before going further.
+5. Fill in the store page with the text and screenshots below, attach the build,
+   and choose **Add for Review**.
+
+For a later version, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the
+project's build settings and repeat steps 3 to 5.
+
+## Store page
+
+| Field | Value |
+|---|---|
+| Name | ԱԲԳ – Armenian Keyboard |
+| Subtitle | Autocorrect and suggestions |
+| Category | Utilities |
+| Price | Free |
+| Age rating | 4+ (answer "none" to every question) |
+| Privacy Policy URL | `https://github.com/NareSakhoyan/armenian-keyboard/blob/main/docs/PRIVACY.md` |
+| Support URL | `https://github.com/NareSakhoyan/armenian-keyboard/issues` |
+| Marketing URL | `https://github.com/NareSakhoyan/armenian-keyboard` |
+| App Privacy | Data Not Collected |
+| Keywords | `armenian,հայերեն,ստեղնաշար,keyboard,hayeren,autocorrect,phonetic,հայկական,typing` |
+| Screenshots | The five pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size) |
+
+The store shows the account owner's name as the seller.
+
+### Description (English)
+
+> ԱԲԳ is an Armenian keyboard for iPhone that fixes typos and suggests words as
+> you type.
+>
+> • Every Armenian letter has its own key, in the phonetic order known from
+> Windows and Linux.
+> • Space fixes a misspelled word. Delete brings back what you typed.
+> • Three suggestions above the keys finish the word for you, and learn the
+> phrases you use.
+> • Armenian punctuation is one tap away: ։ ՝ ՞ ՜ ՛ « »
+> • Works in every app, in light and dark mode.
+>
+> Private by design: the keyboard never uses the internet and does not ask for
+> Full Access. What it learns stays on your phone.
+>
+> ԱԲԳ is free and open source. This app adds a keyboard to your iPhone; turn it on
+> in Settings > General > Keyboard > Keyboards.
+
+### Description (Armenian)
+
+> ԱԲԳ-ն հայերեն ստեղնաշար է iPhone-ի համար, որն ուղղում է վրիպակները և գրելիս
+> առաջարկում բառեր։
+>
+> • Յուրաքանչյուր տառ ունի իր ստեղնը՝ Windows-ից և Linux-ից ծանոթ հնչյունային
+> դասավորությամբ։
+> • Բացատը ուղղում է սխալ գրված բառը, իսկ ջնջելու ստեղնը վերադարձնում է ձեր գրածը։
+> • Ստեղների վերևում երեք առաջարկ ավարտում են բառը և սովորում ձեր հաճախ գրած
+> արտահայտությունները։
+> • Հայերեն կետադրությունը մեկ հպումով՝ ։ ՝ ՞ ՜ ՛ « »
+> • Աշխատում է բոլոր ծրագրերում՝ բաց և մուգ ռեժիմներում։
+>
+> Գաղտնիությունը՝ ի սկզբանե. ստեղնաշարը երբեք ինտերնետ չի օգտագործում և Full Access
+> չի պահանջում։ Սովորածը մնում է ձեր հեռախոսում։
+>
+> ԱԲԳ-ն անվճար է և բաց կոդով։ Ծրագիրը ստեղնաշար է ավելացնում ձեր iPhone-ին.
+> միացրեք այն Settings > General > Keyboard > Keyboards բաժնում։
+
+### Notes for App Review
+
+> This app adds a custom keyboard. To try it: open Settings > General > Keyboard >
+> Keyboards > Add New Keyboard and choose "ԱԲԳ Keyboard". Then open the app, tap
+> the text field at the top, hold the globe key and choose ԱԲԳ. No account or
+> network connection is needed, and the keyboard does not request Full Access.
+
+## Remaking the pictures
+
+- Icon: `swift scripts/make-app-icon.swift ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
+- Screenshots: run the app on the iPhone 17 simulator, which has the required
+  size, and save the screen with `xcrun simctl io booted screenshot`. Convert to
+  JPEG, because the store refuses pictures with transparency.
+
+## What was checked, and what was not
+
+Checked in the simulator: typing, autocorrect, suggestions, numbers, dark mode and
+landscape on an iPhone 17, and typing on an iPad, where App Review may also try the
+app. The release version builds for real iPhones.
+
+Not checked: a real phone, the signed upload, and where the **Open Settings**
+button lands on a real phone. In the simulator it opens the main Settings page, so
+the app also names the long way round.
