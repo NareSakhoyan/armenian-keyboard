@@ -49,10 +49,21 @@ project's build settings and repeat steps 3 to 5.
 | Support URL | `https://github.com/NareSakhoyan/armenian-keyboard/issues` |
 | Marketing URL | `https://github.com/NareSakhoyan/armenian-keyboard` |
 | App Privacy | Data Not Collected |
-| Keywords | `armenian,հայերեն,ստեղնաշար,keyboard,hayeren,autocorrect,phonetic,հայկական,typing` |
+| Keywords | `հայերեն,ստեղնաշար,հայկական,hayeren,armenia,autocorrect,phonetic,typing,abg` |
 | Screenshots | The five pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size) |
+| Copyright | `2026 armkeyboard and contributors`, as in `LICENSE` |
+| Content Rights | Yes, it contains third-party content (the word lists), and you have the rights: their open licenses are credited in the app |
+| App Review contact | The name, email and phone number (with `+` and the country code) of whoever answers Apple's questions |
 
 The store shows the account owner's name as the seller.
+
+The keyword field holds 100 bytes, and an Armenian letter takes two; the list above
+is 98. It leaves out "armenian" and "keyboard" because the store already searches
+the app's name.
+
+The first submission also asks whether the account is a **trader** under the EU
+Digital Services Act. The account's owner has to answer that; Apple's page on it
+says a hobbyist with no plan to earn from the app may not be one.
 
 ### Description (English)
 
@@ -74,6 +85,10 @@ The store shows the account owner's name as the seller.
 > in Settings > General > Keyboard > Keyboards.
 
 ### Description (Armenian)
+
+The store has no Armenian language to add, and people in Armenia see the English
+page. Paste this under the English text in the same Description field; together
+they are about 1,400 of the 4,000 characters allowed.
 
 > ԱԲԳ-ն հայերեն ստեղնաշար է iPhone-ի համար, որն ուղղում է վրիպակները և գրելիս
 > առաջարկում բառեր։
@@ -110,8 +125,13 @@ The store shows the account owner's name as the seller.
 
 Checked in the simulator: typing, autocorrect, suggestions, numbers, dark mode and
 landscape on an iPhone 17, and typing on an iPad, where App Review may also try the
-app. The release version builds for real iPhones.
+app. The release version builds and archives for real iPhones, and uses none of the
+APIs that need a privacy manifest. The keyboard used 36 MB of memory in the
+simulator; iPhones close a keyboard that uses too much, and Apple doesn't publish
+the limit.
 
 Not checked: a real phone, the signed upload, and where the **Open Settings**
 button lands on a real phone. In the simulator it opens the main Settings page, so
-the app also names the long way round.
+the app also names the long way round. Also not checked: the folding iPhone Duo.
+From April 2027 Apple asks for iPhone Duo screenshots from apps built with the
+iOS 27.1 SDK or later, which this Xcode uses.
