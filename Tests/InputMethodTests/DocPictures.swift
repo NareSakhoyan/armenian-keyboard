@@ -33,13 +33,32 @@ import Testing
         view.appearance = NSAppearance(named: .aqua)
         view.layoutSubtreeIfNeeded()
         let size = view.bounds.size
-        let picture = try #require(NSBitmapImageRep(
+        let drawn = try canvas(size)
+        view.cacheDisplay(in: view.bounds, to: drawn)
+
+        // A view has no background of its own; the window paints it. Without one
+        // the dark text disappears on a dark page.
+        let picture = try canvas(size)
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = try #require(NSGraphicsContext(bitmapImageRep: picture))
+        let whole = NSRect(origin: .zero, size: size)
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            NSColor.windowBackgroundColor.setFill()
+            whole.fill()
+        }
+        // Plain draw(in:) copies, and would bring the see-through pixels along.
+        drawn.draw(in: whole, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        try #require(picture.representation(using: .png, properties: [:])).write(to: file)
+    }
+
+    private func canvas(_ size: NSSize) throws -> NSBitmapImageRep {
+        let canvas = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
         ))
-        picture.size = size
-        view.cacheDisplay(in: view.bounds, to: picture)
-        try #require(picture.representation(using: .png, properties: [:])).write(to: file)
+        canvas.size = size
+        return canvas
     }
 }
