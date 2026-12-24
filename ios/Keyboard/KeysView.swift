@@ -122,7 +122,10 @@ final class KeysView: UIView {
             cap.scale = isLarge ? 1.3 : 1
             switch cap.key {
             case .hide: cap.show(symbol: "keyboard.chevron.compact.down")
-            case .text(let text): cap.show(typed(text))
+            case .text(let text):
+                cap.show(typed(text))
+                // The top row says which digit a hold gives.
+                cap.hint = page == .letters ? layout.digit(for: text) : nil
             case .space: cap.show("")
             case .shift: cap.show(symbol: shift == .off ? "shift" : shift == .once ? "shift.fill" : "capslock.fill")
             case .delete: cap.show(symbol: "delete.left")
@@ -331,7 +334,9 @@ final class KeysView: UIView {
     private func waitForMore(on cap: Cap, under touch: UITouch) {
         hold?.invalidate()
         hold = nil
-        guard case .text(let text) = cap.key, let extra = layout.more[text] else { return }
+        guard case .text(let text) = cap.key else { return }
+        let extra = layout.held(text, onLetters: page == .letters)
+        guard !extra.isEmpty else { return }
         hold = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
             guard let self, self.pressed[touch] === cap else { return }
             self.preview.isHidden = true
@@ -385,10 +390,19 @@ private final class Cap: UIView {
     var slot = CGRect.zero
     var isPressed = false { didSet { backgroundColor = color } }
     /// The keys go pale while the keyboard is a trackpad.
-    var isFaded = false { didSet { [label, icon].forEach { $0.alpha = isFaded ? 0.2 : 1 } } }
+    var isFaded = false { didSet { [label, icon, corner].forEach { $0.alpha = isFaded ? 0.2 : 1 } } }
+    /// A small sign in the key's corner: what holding the key gives.
+    var hint: String? {
+        didSet {
+            corner.text = hint
+            corner.font = .systemFont(ofSize: 9 * scale, weight: .medium)
+            setNeedsLayout()
+        }
+    }
 
     private let label = UILabel()
     private let icon = UIImageView()
+    private let corner = UILabel()
 
     /// Letters are light and darken when pressed. The other keys do the opposite.
     private var color: UIColor {
@@ -421,6 +435,9 @@ private final class Cap: UIView {
             view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             addSubview(view)
         }
+        corner.textAlignment = .right
+        corner.textColor = .secondaryLabel
+        addSubview(corner)
     }
 
     @available(*, unavailable)
@@ -429,6 +446,7 @@ private final class Cap: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 5).cgPath
+        corner.frame = CGRect(x: 0, y: 1, width: bounds.width - 3 * scale, height: 11 * scale)
     }
 
     /// How much bigger than a phone's the label is drawn. Set before `show`.

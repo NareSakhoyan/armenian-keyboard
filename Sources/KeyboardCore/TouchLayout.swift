@@ -9,6 +9,19 @@ public struct TouchLayout: Sendable {
     /// What a key offers when it is held, besides what it types.
     public var more: [String: [String]] = [:]
 
+    /// The digit a key of the top letter row stands for. That row is where other
+    /// keyboards have their numbers.
+    public func digit(for key: String) -> String? {
+        guard let place = letters.first?.firstIndex(of: key), place < 10 else { return nil }
+        return String((place + 1) % 10)
+    }
+
+    /// What a held key offers, the first being the one above the key. On the
+    /// letter page the top row offers its digit before anything else.
+    public func held(_ key: String, onLetters: Bool) -> [String] {
+        (onLetters ? digit(for: key).map { [$0] } ?? [] : []) + (more[key] ?? [])
+    }
+
     /// What a letter key types with Shift.
     public static func text(for key: String, shift: Shift) -> String {
         switch shift {

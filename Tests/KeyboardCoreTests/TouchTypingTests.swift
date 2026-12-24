@@ -83,6 +83,20 @@ private let touchSpeller: Speller = {
     }
 
     @Test(arguments: [TouchLayout.easternPhonetic, .typewriter])
+    func theTopRowOffersTheDigits(layout: TouchLayout) {
+        let top = layout.letters[0]
+        #expect(top.map { layout.held($0, onLetters: true).first } == ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
+        for key in top {
+            // Its marks, if it has any, come after the digit, and all fit one row.
+            #expect(Array(layout.held(key, onLetters: true).dropFirst()) == layout.more[key] ?? [])
+            #expect(layout.held(key, onLetters: true).count <= 4)
+            // The same sign on the number page is not a digit.
+            #expect(layout.held(key, onLetters: false) == layout.more[key] ?? [])
+        }
+        for key in layout.letters.dropFirst().joined() { #expect(layout.digit(for: key) == nil) }
+    }
+
+    @Test(arguments: [TouchLayout.easternPhonetic, .typewriter])
     func theFullStopOffersTheOtherSigns(layout: TouchLayout) {
         // It is on the letter page, so no sign is more than a hold away.
         #expect(layout.letters.joined().contains("։") || layout.numbers.joined().contains("։"))
