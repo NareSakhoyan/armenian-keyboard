@@ -10,6 +10,8 @@ final class WordStore {
     private(set) var speller: Speller?
     /// Called on the main thread once the words are ready.
     var onLoad: (() -> Void)?
+    /// The keys in use. Which letters are easily mistyped depends on them.
+    var layout = TouchLayout.easternPhonetic { didSet { speller?.use(layout) } }
 
     private let personalFile: URL, phrasesFile: URL
     private var isLoading = false
@@ -28,7 +30,7 @@ final class WordStore {
             DispatchQueue.main.async {
                 self.isLoading = false
                 guard let speller else { return NSLog("ԱԲԳ: word files are missing or damaged; suggestions are off") }
-                speller.use(TouchLayout.easternPhonetic)
+                speller.use(self.layout)
                 speller.setPersonalWords(self.personalWords())
                 speller.phrases = PhraseMemory(text: self.read(self.phrasesFile))
                 self.speller = speller

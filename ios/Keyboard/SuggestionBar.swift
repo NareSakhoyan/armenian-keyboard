@@ -5,15 +5,20 @@ import UIKit
 final class SuggestionBar: UIView {
     /// Called with the place of the tapped word among those shown.
     var onChoose: ((Int) -> Void)?
+    /// The button at the end of the row was tapped.
+    var onSettings: (() -> Void)?
 
     private let buttons = (0..<3).map { _ in UIButton(type: .custom) }
     /// The words, each kept a little inside its button so long ones don't touch.
     private let labels = (0..<3).map { _ in UILabel() }
     private lazy var stack = UIStackView(arrangedSubviews: buttons)
+    private let gear = UIButton(type: .system)
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        stack.frame = bounds.insetBy(dx: 4, dy: 4)
+        let gearWidth: CGFloat = 40
+        gear.frame = CGRect(x: bounds.maxX - gearWidth, y: 0, width: gearWidth, height: bounds.height)
+        stack.frame = CGRect(x: 4, y: 4, width: bounds.width - gearWidth - 6, height: bounds.height - 8)
         stack.layoutIfNeeded()
         for (button, label) in zip(buttons, labels) {
             label.frame = button.bounds.insetBy(dx: 6, dy: 0)
@@ -25,6 +30,11 @@ final class SuggestionBar: UIView {
         stack.distribution = .fillEqually
         stack.spacing = 6
         addSubview(stack)
+        gear.setImage(UIImage(systemName: "gearshape", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16)), for: .normal)
+        gear.tintColor = .secondaryLabel
+        gear.accessibilityLabel = "Settings"
+        gear.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
+        addSubview(gear)
         for (index, button) in buttons.enumerated() {
             button.tag = index
             button.layer.cornerRadius = 6
@@ -57,5 +67,9 @@ final class SuggestionBar: UIView {
 
     @objc private func choose(_ button: UIButton) {
         onChoose?(button.tag)
+    }
+
+    @objc private func openSettings() {
+        onSettings?()
     }
 }

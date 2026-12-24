@@ -27,6 +27,11 @@ struct SetupView: View {
                         .lineLimit(3...8)
                 } header: {
                     Text("Փորձել · Try it")
+                } footer: {
+                    Text("""
+                    Ստեղնաշարի կարգավորումները՝ առաջարկների տողի ⚙ կոճակով։
+                    Keyboard settings: the ⚙ button beside the suggestions.
+                    """)
                 }
 
                 Section {

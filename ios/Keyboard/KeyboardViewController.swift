@@ -10,6 +10,14 @@ final class KeyboardViewController: UIInputViewController {
 
     private let bar = SuggestionBar()
     private let keys = KeysView()
+    private let panel = SettingsView()
+    private var settings = Settings() {
+        didSet {
+            guard settings != oldValue else { return }
+            settings.save()
+            apply()
+        }
+    }
     private var barHeight: NSLayoutConstraint?
     private var height: NSLayoutConstraint?
 
@@ -43,6 +51,20 @@ final class KeyboardViewController: UIInputViewController {
             keys.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -1),
             keys.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -2),
         ])
+
+        panel.isHidden = true
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: view.topAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+        panel.onChange = { [weak self] in self?.settings = $0 }
+        panel.onDone = { [weak self] in self?.showSettings(false) }
+        bar.onSettings = { [weak self] in self?.showSettings(true) }
+        apply()
 
         keys.onKey = { [weak self] in self?.press($0) }
         keys.onCaret = { [weak self] in self?.moveCaret(by: $0) }
@@ -81,6 +103,22 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         store.save()
+    }
+
+    private func apply() {
+        session.correctsWords = settings.correctsWords
+        store.layout = settings.layout.keys
+        keys.layout = settings.layout.keys
+        keys.clicks = settings.clicks
+        refresh()
+    }
+
+    /// The settings take the place of the keys until they are closed.
+    private func showSettings(_ shows: Bool) {
+        panel.settings = settings
+        panel.isHidden = !shows
+        bar.isHidden = shows
+        keys.isHidden = shows
     }
 
     /// Five rows of keys need to be lower than the system's four.
@@ -159,7 +197,7 @@ final class KeyboardViewController: UIInputViewController {
         case .space:
             let now = Date.timeIntervalSinceReferenceDate
             // Two quick taps after a word end the sentence, as on the system keyboard.
-            if now - spaceBefore > 0.5 || !session.endSentence(in: target) {
+            if !settings.endsSentences || now - spaceBefore > 0.5 || !session.endSentence(in: target) {
                 session.type(" ", in: target)
                 lastSpace = now
             }

@@ -30,7 +30,8 @@ final class KeysView: UIView {
     var shift = TouchLayout.Shift.off { didSet { if shift != oldValue { relabel() } } }
     var showsGlobe = false { didSet { if showsGlobe != oldValue { build() } } }
 
-    private let layout = TouchLayout.easternPhonetic
+    var layout = TouchLayout.easternPhonetic { didSet { build() } }
+    var clicks = true
     private var rows: [[Cap]] = []
     private var pressed: [UITouch: Cap] = [:]
     private var repeating: Timer?
@@ -181,7 +182,7 @@ final class KeysView: UIView {
     private func press(_ cap: Cap, for touch: UITouch) {
         pressed[touch] = cap
         cap.isPressed = true
-        UIDevice.current.playInputClick()
+        if clicks { UIDevice.current.playInputClick() }
         switch cap.key {
         case .text:
             showPreview(of: cap)
