@@ -125,7 +125,9 @@ they are about 1,400 of the 4,000 characters allowed.
 
 Checked in the simulator: typing, autocorrect, suggestions, numbers, dark mode and
 landscape on an iPhone 17. Also there: held keys, the space-bar caret, the double
-space, the settings and the typewriter layout. On an iPad (A16): the larger keys,
+space, the settings and the typewriter layout, and writing a word by sliding over
+its letters (the line behind the finger, the other guesses in the bar, Delete
+taking the word back, the switch that turns it off). On an iPad (A16): the larger keys,
 the key that hides the keyboard, and both ways of holding the iPad. The release
 version builds and archives for real iPhones and iPads. The keyboard keeps its
 settings in `UserDefaults`, an API Apple wants a reason for, so the app and the
@@ -137,6 +139,8 @@ the limit.
 
 Not checked: a real phone, the signed upload, and where the **Open Settings**
 button lands on a real phone. In the simulator it opens the main Settings page, so
-the app also names the long way round. Also not checked: the folding iPhone Duo.
+the app also names the long way round. Also not checked: the folding iPhone Duo,
+and sliding with a real finger. The simulator draws straight lines from key to key;
+a thumb does not.
 From April 2027 Apple asks for iPhone Duo screenshots from apps built with the
 iOS 27.1 SDK or later, which this Xcode uses.

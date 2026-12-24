@@ -34,6 +34,11 @@ final class KeysView: UIView {
     /// An iPad's keyboard: bigger letters, wider gaps and a key that hides it.
     var isLarge = false { didSet { if isLarge != oldValue { build() } } }
 
+    /// A finger slid over the letters without lifting: the line it drew and where
+    /// the letter keys are. Returns false if the line gave no word.
+    var onSwipe: (([SwipePoint], [SwipeKey]) -> Bool)?
+    var swipes = true
+
     var layout = TouchLayout.easternPhonetic { didSet { build() } }
     var clicks = true
     private var rows: [[Cap]] = []
@@ -49,10 +54,21 @@ final class KeysView: UIView {
     /// The finger moving the caret from the space bar, and where it last moved it.
     private var steering: (touch: UITouch, x: CGFloat)?
     private var spaceDownX: CGFloat = 0
+    /// Where each finger has been since it came down on a letter.
+    private var lines: [UITouch: [CGPoint]] = [:]
+    /// The finger that is writing a word by sliding, and the line drawn behind it.
+    private var swiper: UITouch?
+    private let trail = CAShapeLayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
+        trail.fillColor = nil
+        trail.lineWidth = 7
+        trail.lineCap = .round
+        trail.lineJoin = .round
+        trail.zPosition = 10 // over the keys
+        layer.addSublayer(trail)
         preview.isHidden = true
         preview.textAlignment = .center
         preview.font = .systemFont(ofSize: 30)
@@ -165,9 +181,14 @@ final class KeysView: UIView {
                 steer(to: point.x)
             } else if chooser === touch {
                 more.choose(at: point)
+            } else if swiper === touch {
+                lines[touch]?.append(point)
+                drawTrail(lines[touch] ?? [])
             } else if let old = pressed[touch], old.key == .space {
                 // A drag along the space bar need not wait for the hold.
                 if abs(point.x - spaceDownX) > 16 { steer(with: touch) }
+            } else if lines[touch] != nil, goesFar(touch, to: point) {
+                startSwipe(with: touch)
             } else if let old = pressed[touch], let new = cap(at: point), new !== old,
                       case .text = old.key, case .text = new.key {
                 // Sliding to the next key corrects the aim.
@@ -193,9 +214,13 @@ final class KeysView: UIView {
         cap.isPressed = true
         if clicks { UIDevice.current.playInputClick() }
         switch cap.key {
-        case .text:
+        case .text(let text):
             showPreview(of: cap)
             waitForMore(on: cap, under: touch)
+            // A word can only be drawn from a letter, one finger at a time.
+            if swipes, page == .letters, swiper == nil, text.count == 1, text.allSatisfy(ArmenianText.isLetter) {
+                lines[touch] = [touch.location(in: self)]
+            }
         case .space:
             spaceDownX = touch.location(in: self).x
             hold = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in self?.steer(with: touch) }
@@ -217,6 +242,19 @@ final class KeysView: UIView {
         preview.isHidden = true
         hold?.invalidate()
         hold = nil
+        let line = lines.removeValue(forKey: touch)
+        if swiper === touch {
+            swiper = nil
+            trail.path = nil
+            if types, let line {
+                let keys = rows.joined().compactMap { cap -> SwipeKey? in
+                    guard case .text(let text) = cap.key, text.count == 1, let letter = text.first else { return nil }
+                    return SwipeKey(letter: letter, middle: SwipePoint(x: cap.slot.midX, y: cap.slot.midY))
+                }
+                _ = onSwipe?(line.map { SwipePoint(x: $0.x, y: $0.y) }, keys)
+            }
+            return
+        }
         if steering?.touch === touch { return stopSteering() } // the caret moved; no space
         if chooser === touch {
             chooser = nil
@@ -250,6 +288,41 @@ final class KeysView: UIView {
         chooser = nil
         more.isHidden = true
         stopSteering()
+        lines = [:]
+        swiper = nil
+        trail.path = nil
+    }
+
+    // MARK: Swiping
+
+    /// True once the finger has gone further than a slide to the next key would.
+    private func goesFar(_ touch: UITouch, to point: CGPoint) -> Bool {
+        guard var line = lines[touch], let cap = pressed[touch] else { return false }
+        line.append(point)
+        lines[touch] = line
+        let length = zip(line, line.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+        return length > cap.slot.width * 1.4
+    }
+
+    /// From here on the finger draws a word. The keys under it stay quiet.
+    private func startSwipe(with touch: UITouch) {
+        hold?.invalidate()
+        hold = nil
+        preview.isHidden = true
+        pressed[touch]?.isPressed = false
+        swiper = touch
+        drawTrail(lines[touch] ?? [])
+    }
+
+    private func drawTrail(_ line: [CGPoint]) {
+        // The last stretch is enough to show where the finger went.
+        let recent = line.suffix(60)
+        guard let first = recent.first else { return trail.path = nil }
+        let path = UIBezierPath()
+        path.move(to: first)
+        recent.dropFirst().forEach(path.addLine(to:))
+        trail.strokeColor = tintColor.withAlphaComponent(0.45).cgColor
+        trail.path = path.cgPath
     }
 
     // MARK: Held keys

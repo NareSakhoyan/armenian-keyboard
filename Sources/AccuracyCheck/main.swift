@@ -41,6 +41,51 @@ func sample(_ count: Int, where accept: (String) -> Bool = { _ in true }) -> [Pl
 }
 func percent(_ n: Int, of total: Int) -> String { String(format: "%6.1f%%", 100 * Double(n) / Double(max(1, total))) }
 
+// Swipes: how often does a line drawn over the keys give its word?
+//   swift run -c release -Xswiftc -enable-testing AccuracyCheck heldout.txt --swipes
+if CommandLine.arguments.contains("--swipes") {
+    for (name, layout) in [("phonetic", TouchLayout.easternPhonetic), ("typewriter", TouchLayout.typewriter)] {
+        let keys = layout.letterKeys(width: 390, rowHeight: 44)
+        let middles = Dictionary(keys.map { ($0.letter, $0.middle) }, uniquingKeysWith: { first, _ in first })
+        /// From key to key, wandering up to `wobble` points off the straight line.
+        func line(for word: String, wobble: Double) -> [SwipePoint] {
+            let stops = word.compactMap { middles[$0] }
+            let phase = Double.random(in: 0..<6, using: &random), pace = Double.random(in: 0.4..<1.1, using: &random)
+            var points: [SwipePoint] = []
+            for (from, to) in zip(stops, stops.dropFirst()) {
+                for step in 0..<12 {
+                    let part = Double(step) / 12, turn = phase + Double(points.count) * pace
+                    points.append(SwipePoint(x: from.x + (to.x - from.x) * part + wobble * sin(turn),
+                                             y: from.y + (to.y - from.y) * part + wobble * cos(turn * 1.3)))
+                }
+            }
+            return points + stops.suffix(1)
+        }
+        let swiped = (0..<4000).map { _ in places.randomElement(using: &random)! }
+            .filter { $0.word.count >= 2 && $0.word == $0.word.lowercased() && speller.isKnown($0.word) }
+        print("\(name) layout, \(swiped.count) words")
+        print("wobble  context  first right  in the list   average  slowest")
+        for wobble in [0.0, 6, 12] {
+            for usesContext in [false, true] {
+                var first = 0, listed = 0, time = 0.0, slowest = 0.0
+                for (word, context) in swiped {
+                    let drawn = line(for: word, wobble: wobble)
+                    let begin = DispatchTime.now().uptimeNanoseconds
+                    let found = speller.words(swiped: drawn, over: keys, in: usesContext ? context : .unknown)
+                    let elapsed = Double(DispatchTime.now().uptimeNanoseconds - begin) / 1e6
+                    time += elapsed; slowest = max(slowest, elapsed)
+                    if found.first?.lowercased() == word { first += 1 }
+                    if found.contains(where: { $0.lowercased() == word }) { listed += 1 }
+                }
+                print(String(format: "%6.0f", wobble), usesContext ? "    yes" : "     no", "    ", percent(first, of: swiped.count),
+                      "    ", percent(listed, of: swiped.count), String(format: "%6.2f ms %5.1f ms", time / Double(swiped.count), slowest))
+            }
+        }
+        print()
+    }
+    exit(0)
+}
+
 // Suggestions: how often is the right word offered?
 print("letters  context   shown  first right  in the list   average  slowest")
 let tested = (0..<12_000).map { _ in places.randomElement(using: &random)! }

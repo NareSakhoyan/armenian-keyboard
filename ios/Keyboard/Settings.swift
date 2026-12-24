@@ -20,10 +20,13 @@ struct Settings: Equatable {
     var correctsWords: Bool
     /// Two quick spaces after a word type «։».
     var endsSentences: Bool
+    /// Sliding a finger over the letters writes a whole word.
+    var swipes: Bool
     /// The keys click, if the phone's keyboard clicks are on.
     var clicks: Bool
 
     init(from defaults: UserDefaults = .standard) {
+        swipes = defaults.object(forKey: "swipes") as? Bool ?? true
         layout = defaults.string(forKey: "layout").flatMap(Layout.init) ?? .phonetic
         correctsWords = defaults.object(forKey: "correctsWords") as? Bool ?? true
         endsSentences = defaults.object(forKey: "endsSentences") as? Bool ?? true
@@ -35,5 +38,6 @@ struct Settings: Equatable {
         defaults.set(correctsWords, forKey: "correctsWords")
         defaults.set(endsSentences, forKey: "endsSentences")
         defaults.set(clicks, forKey: "clicks")
+        defaults.set(swipes, forKey: "swipes")
     }
 }

@@ -104,10 +104,13 @@ above the keys, and does not ask for Full Access.
 
 - Hold a vowel for ՞ ՜ ՛ after it, or a sign such as `,` `։` `-` `«` for its
   relatives. Slide to one and let go.
+- Slide a finger over the letters of a word without lifting it, and the word is
+  written with a space after it. The bar offers what else the line could mean,
+  and Delete right after takes the whole word back.
 - Hold the space bar, or slide along it, to move the caret.
 - Two quick spaces after a word type «։».
 - The ⚙ button beside the suggestions opens the settings: the phonetic or the
-  typewriter layout, autocorrect, the double space and key sounds. They are kept
+  typewriter layout, autocorrect, the double space, sliding and key sounds. They are kept
   inside the keyboard, so they need no Full Access either.
 
 It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`

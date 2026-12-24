@@ -32,6 +32,7 @@ public final class TypingSession {
 
     /// Worked out when first read, so typing never waits for the dictionary.
     public var suggestions: [Suggestion] {
+        if let swiped { return swiped.others.map { Suggestion(text: $0) } }
         if areSuggestionsStale { findSuggestions() }
         return foundSuggestions
     }
@@ -70,6 +71,9 @@ public final class TypingSession {
     private var lastCorrection: Change?
     /// A correction the app couldn't confirm yet, and what was typed after it.
     private var waiting: (change: Change, typedSince: String)?
+    /// The word a swipe just wrote, the other words it may have meant, and what
+    /// came before it. Gone with the next key.
+    private var swiped: (text: String, others: [String], context: WordContext)?
 
     private enum KeyCode {
         static let `return`: UInt16 = 36, enter: UInt16 = 76, tab: UInt16 = 48, space: UInt16 = 49
@@ -85,6 +89,7 @@ public final class TypingSession {
 
     /// Call when the caret may have moved without a key press.
     public func caretMoved() {
+        swiped = nil
         learnFinishedWord()
         word = "" // it may be only part of a word
         endWord()
@@ -120,6 +125,7 @@ public final class TypingSession {
     ) -> Bool {
         let undo = lastCorrection
         lastCorrection = nil
+        swiped = nil
         if keyCode == KeyCode.delete { if undo == nil { finished = nil } } else { learnFinishedWord() }
 
         if keyCode == KeyCode.delete { return delete(undo: undo, modifiers: modifiers, in: target) }
@@ -145,6 +151,7 @@ public final class TypingSession {
     /// Types what an on-screen key shows: letters, a mark, punctuation or a space.
     public func type(_ text: String, in target: some TextTarget) {
         lastCorrection = nil
+        swiped = nil
         learnFinishedWord()
         guard text == " " else { _ = insert(text, in: target); return }
         switch correctWord(ending: " ", in: target) {
@@ -158,19 +165,74 @@ public final class TypingSession {
     /// Returns true if it undid a correction. Otherwise the keyboard deletes one
     /// character itself.
     public func deleteBackward(in target: some TextTarget) -> Bool {
+        if let swiped {
+            // A swiped word goes as it came: all at once.
+            self.swiped = nil
+            lastCorrection = nil
+            if target.replace(swiped.text + " ", with: "") {
+                finished = nil
+                caretMoved()
+                return true
+            }
+        }
         let undo = lastCorrection
         lastCorrection = nil
         if undo == nil { finished = nil }
         return delete(undo: undo, modifiers: [], in: target)
     }
 
-    /// A tap on a suggestion: the word goes in, followed by a space.
+    /// A tap on a suggestion: the word goes in, followed by a space. After a
+    /// swipe, the suggestion takes the swiped word's place.
     public func choose(_ index: Int, in target: some TextTarget) {
         lastCorrection = nil
+        if let swiped {
+            guard swiped.others.indices.contains(index) else { return }
+            let other = swiped.others[index]
+            guard target.replace(swiped.text + " ", with: other + " ") else { return }
+            var others = swiped.others
+            others[index] = swiped.text // so a second tap can bring it back
+            self.swiped = (other, others, swiped.context)
+            context = swiped.context
+            finished = (other, swiped.context)
+            addToContext(other, ending: " ")
+            return
+        }
         guard suggestions.indices.contains(index) else { return }
         accept(index, in: target)
         target.insert(" ")
         endWord(with: " ")
+    }
+
+    /// Writes the word a finger drew by sliding over the keys, with a space after
+    /// it, and offers the other words the line may have meant as suggestions.
+    /// Returns false, typing nothing, when no word fits the line.
+    public func swipe(_ line: [SwipePoint], over keys: [SwipeKey], shift: TouchLayout.Shift = .off,
+                      in target: some TextTarget) -> Bool {
+        lastCorrection = nil
+        swiped = nil
+        learnFinishedWord()
+        guard let speller else { return false }
+        if needsContext { readContext(from: target) }
+        var before = context
+        if !word.isEmpty { before.add(word) }
+        let found = speller.words(swiped: line, over: keys, in: before).map { TouchLayout.text(for: $0, shift: shift) }
+        guard let first = found.first else { return false }
+
+        _ = finishWaitingCorrection(in: target, isLastTry: true)
+        // A swipe starts a new word, whatever stands before it.
+        var gap = ""
+        if !word.isEmpty {
+            endWord(with: " ")
+            gap = " "
+        } else if let last = target.textBeforeCaret()?.last, !last.isWhitespace, !"«(\"\u{058A}-/".contains(last) {
+            gap = " "
+        }
+        target.insert(gap + first + " ")
+        let here = context
+        word = first
+        endWord(with: " ")
+        swiped = (first, Array(found.dropFirst()), here)
+        return true
     }
 
     /// A second space right after a word: the first becomes «։», as two spaces
@@ -181,6 +243,7 @@ public final class TypingSession {
               !last.isWhitespace, !Self.neverBeforeAStop.contains(last) else { return false }
         _ = finishWaitingCorrection(in: target, isLastTry: true)
         guard target.replace(" ", with: "։ ") else { return false }
+        swiped = nil
         lastCorrection = nil // Delete now takes the space back, not the correction
         startsSentence = true
         context = .sentenceStart

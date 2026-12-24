@@ -31,6 +31,12 @@ public final class Speller {
         var completionPool = 8
         /// A word goes before its own longer forms unless it is this much rarer.
         var shortFormLead = 100
+        /// How near a key a sliding finger must pass to count, in key widths.
+        var swipeReach = 0.9
+        /// Points a word loses per key width its own line runs from the finger's.
+        var swipePenalty = 400.0
+        /// How many points of the two lines are compared.
+        var swipeShapePoints = 32
     }
 
     var tuning = Tuning()
@@ -180,6 +186,71 @@ public final class Speller {
             if words[a].count != words[b].count { return words[a].count < words[b].count }
             return a < b
         }.map { found[$0] }
+    }
+
+    // MARK: Swiping
+
+    /// The words a finger may have meant by sliding over the keys without lifting,
+    /// best first. Empty when the line is too short to be a word.
+    func words(swiped line: [SwipePoint], over keys: [SwipeKey], in context: WordContext = .unknown, limit: Int = 4) -> [String] {
+        // Where each letter's key is, by the letter's code.
+        var middles = [SwipePoint?](repeating: nil, count: 40)
+        for key in keys {
+            guard let codes = ArmenianText.encode(String(key.letter)), codes.count == 1 else { continue }
+            middles[Int(codes[0])] = key.middle
+        }
+        guard let width = SwipeTrace.keyWidth(of: middles.compactMap { $0 }), width > 0,
+              let start = line.first, let end = line.last else { return [] }
+        let length = SwipeTrace.length(of: line)
+        guard length >= width else { return [] }
+
+        // A point every quarter key is enough to notice each key the finger crossed.
+        let steps = SwipeTrace.spread(line, count: min(400, Int(length / width * 4) + 2))
+        let reach = tuning.swipeReach * width
+        // For each letter, the moments the finger was near its key.
+        let near: [[Int]] = middles.map { middle in
+            guard let middle else { return [] }
+            return steps.indices.filter { steps[$0].distance(to: middle) <= reach }
+        }
+        func letters(near point: SwipePoint) -> [UInt8] {
+            let onKeys = middles.indices.filter { middles[$0] != nil }
+            let close = onKeys.filter { middles[$0]!.distance(to: point) <= reach }
+            if !close.isEmpty { return close.map { UInt8($0) } }
+            // The finger was beside the letters: take the nearest.
+            return onKeys.min { middles[$0]!.distance(to: point) < middles[$1]!.distance(to: point) }.map { [UInt8($0)] } ?? []
+        }
+        let ends = Set(letters(near: end))
+        let shape = SwipeTrace.spread(line, count: tuning.swipeShapePoints)
+        let expected = expectation(in: context)
+
+        var best: [(index: Int, total: Double)] = []
+        for first in letters(near: start) {
+            for index in list.indices(withPrefix: [first]) {
+                let codes = list.codes(at: index)
+                guard codes.count >= 2, let last = codes.last, ends.contains(last) else { continue }
+                // Every letter in turn needs a moment when the finger was near its key.
+                var moment = 0, fits = true
+                for code in codes.dropFirst().dropLast() {
+                    guard let next = near[Int(code)].first(where: { $0 >= moment }) else { fits = false; break }
+                    moment = next
+                }
+                guard fits else { continue }
+                let plain = list[index].score
+                let score = Double(expected?.score(of: index, plain: plain) ?? plain)
+                // Even a perfect line could not lift this word into the list.
+                if best.count >= limit, score <= best[best.count - 1].total { continue }
+                var stops: [SwipePoint] = []
+                for code in codes {
+                    if let middle = middles[Int(code)], middle != stops.last { stops.append(middle) }
+                }
+                let gap = SwipeTrace.gap(shape, SwipeTrace.spread(stops, count: shape.count)) / width
+                let total = score - tuning.swipePenalty * gap
+                guard best.count < limit || total > best[best.count - 1].total else { continue }
+                best.insert((index, total), at: best.firstIndex { $0.total < total } ?? best.count)
+                if best.count > limit { best.removeLast() }
+            }
+        }
+        return best.map { text(list[$0.index], capitalised: false) }
     }
 
     // MARK: Corrections

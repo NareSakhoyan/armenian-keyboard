@@ -68,6 +68,7 @@ final class KeyboardViewController: UIInputViewController {
 
         keys.onKey = { [weak self] in self?.press($0) }
         keys.onCaret = { [weak self] in self?.moveCaret(by: $0) }
+        keys.onSwipe = { [weak self] in self?.swipe($0, over: $1) ?? false }
         keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         bar.onChoose = { [weak self] in self?.choose($0) }
 
@@ -110,6 +111,7 @@ final class KeyboardViewController: UIInputViewController {
         store.layout = settings.layout.keys
         keys.layout = settings.layout.keys
         keys.clicks = settings.clicks
+        keys.swipes = settings.swipes
         refresh()
     }
 
@@ -235,6 +237,18 @@ final class KeyboardViewController: UIInputViewController {
         addedSpace = true
         refresh()
         checkSoon()
+    }
+
+    /// A finger drew a word over the letters. It goes in with a space after it,
+    /// like a tapped suggestion, and the bar offers what else the line could mean.
+    private func swipe(_ line: [SwipePoint], over letters: [SwipeKey]) -> Bool {
+        addedSpace = false
+        lastSpace = 0
+        guard session.swipe(line, over: letters, shift: keys.shift, in: target) else { return false }
+        addedSpace = true
+        refresh()
+        checkSoon()
+        return true
     }
 
     private func moveCaret(by steps: Int) {

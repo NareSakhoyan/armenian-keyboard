@@ -193,4 +193,79 @@ private let touchSpeller: Speller = {
         #expect(!session.endSentence(in: field))
         #expect(field.text == "այո,  ")
     }
+
+    // MARK: Swiping
+
+    /// The keys as an iPhone 17 draws them.
+    private var keys: [SwipeKey] { layout.letterKeys(width: 390, rowHeight: 44) }
+
+    /// The line a finger draws for a word: from key to key, never quite straight.
+    private func line(for word: String, wobble: Double = 0) -> [SwipePoint] {
+        let stops = word.map { letter in keys.first { $0.letter == letter }!.middle }
+        var points: [SwipePoint] = []
+        for (from, to) in zip(stops, stops.dropFirst()) {
+            for step in 0..<12 {
+                let part = Double(step) / 12, turn = Double(points.count) * 0.9
+                points.append(SwipePoint(x: from.x + (to.x - from.x) * part + wobble * sin(turn),
+                                         y: from.y + (to.y - from.y) * part + wobble * cos(turn)))
+            }
+        }
+        return points + [stops.last!]
+    }
+
+    @Test(arguments: ["այսօր", "բարև", "ինչպես", "հայերեն", "շնորհակալություն", "գնում", "լավ"])
+    func aLineOverTheKeysFindsItsWord(word: String) {
+        #expect(touchSpeller.words(swiped: line(for: word), over: keys).first == word)
+    }
+
+    @Test(arguments: ["այսօր", "ինչպես", "շնորհակալություն"])
+    func aShakyLineStillFindsItsWord(word: String) {
+        #expect(touchSpeller.words(swiped: line(for: word, wobble: 9), over: keys).first == word)
+    }
+
+    @Test func aTapIsNotASwipe() {
+        let key = keys[12].middle
+        #expect(touchSpeller.words(swiped: [key, SwipePoint(x: key.x + 6, y: key.y + 3)], over: keys) == [])
+        #expect(!session.swipe([key, key], over: keys, in: field))
+        #expect(field.text == "")
+    }
+
+    @Test func aSwipeWritesTheWordAndASpace() {
+        #expect(session.swipe(line(for: "այսօր"), over: keys, shift: .once, in: field))
+        #expect(field.text == "Այսօր ")
+        #expect(session.swipe(line(for: "լավ"), over: keys, in: field))
+        #expect(field.text == "Այսօր լավ ")
+    }
+
+    @Test func aSwipeAfterTappedLettersStartsANewWord() {
+        tap("ես")
+        #expect(session.swipe(line(for: "գնում"), over: keys, in: field))
+        #expect(field.text == "ես գնում ")
+        tap("եմ")
+        #expect(field.text == "ես գնում եմ")
+    }
+
+    @Test func deleteTakesBackASwipedWord() {
+        tap("ես ")
+        #expect(session.swipe(line(for: "գնում"), over: keys, in: field))
+        delete()
+        #expect(field.text == "ես ")
+        // Only right after the swipe. Later, Delete takes one letter as always.
+        #expect(session.swipe(line(for: "գնում"), over: keys, in: field))
+        tap("եմ")
+        delete()
+        #expect(field.text == "ես գնում ե")
+    }
+
+    @Test func theOtherGuessesTakeTheSwipedWordsPlace() throws {
+        #expect(session.swipe(line(for: "գնում"), over: keys, in: field))
+        let other = try #require(session.suggestions.first?.text)
+        #expect(other != "գնում")
+        session.choose(0, in: field)
+        #expect(field.text == other + " ")
+        // The word it replaced is offered in its place.
+        #expect(session.suggestions.first?.text == "գնում")
+        session.choose(0, in: field)
+        #expect(field.text == "գնում ")
+    }
 }

@@ -81,6 +81,23 @@ public struct TouchLayout: Sendable {
     }
 
     /// Pairs of letters whose keys touch, in both directions.
+    /// The middle of every key of the letter page on a keyboard this wide, for
+    /// testing and measuring swipes. The keyboard itself knows where it drew them.
+    func letterKeys(width: Double, rowHeight: Double) -> [SwipeKey] {
+        let widest = Double(letters.map(\.count).max() ?? 0)
+        var keys: [SwipeKey] = []
+        for (y, row) in letters.enumerated() {
+            // Rows fill the width, except the last, which sits between Shift and Delete.
+            let side = y == letters.count - 1 ? (widest - Double(row.count)) / 2 : 0
+            let unit = width / (Double(row.count) + 2 * side)
+            for (x, key) in row.enumerated() where key.count == 1 {
+                let middle = SwipePoint(x: (side + Double(x) + 0.5) * unit, y: (Double(y) + 0.5) * rowHeight)
+                keys.append(SwipeKey(letter: Character(key), middle: middle))
+            }
+        }
+        return keys
+    }
+
     func neighbouringLetters() -> [(UInt8, UInt8)] {
         let widest = Double(letters.map(\.count).max() ?? 0)
         var placed: [(code: UInt8, x: Double, y: Double)] = []

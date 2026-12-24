@@ -9,7 +9,7 @@ final class SettingsView: UIView {
 
     /// In the order of `Settings.Layout.allCases`.
     private let layouts = UISegmentedControl(items: ["Հնչյունային · Phonetic", "Գրամեքենա · Typewriter"])
-    private let corrects = UISwitch(), endsSentences = UISwitch(), clicks = UISwitch()
+    private let corrects = UISwitch(), endsSentences = UISwitch(), swipes = UISwitch(), clicks = UISwitch()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -28,6 +28,7 @@ final class SettingsView: UIView {
             layouts,
             row("Ինքնաուղղում", "Space fixes misspelled words", corrects),
             row("Երկու բացատ՝ վերջակետ", "Two quick spaces type «։»", endsSentences),
+            row("Սահելով գրել", "Slide over the letters to write a word", swipes),
             row("Ստեղների ձայն", "Key sounds", clicks),
         ])
         rows.axis = .vertical
@@ -87,6 +88,7 @@ final class SettingsView: UIView {
         corrects.isOn = settings.correctsWords
         endsSentences.isOn = settings.endsSentences
         clicks.isOn = settings.clicks
+        swipes.isOn = settings.swipes
     }
 
     @objc private func changed() {
@@ -94,6 +96,7 @@ final class SettingsView: UIView {
         settings.correctsWords = corrects.isOn
         settings.endsSentences = endsSentences.isOn
         settings.clicks = clicks.isOn
+        settings.swipes = swipes.isOn
         onChange?(settings)
     }
 
