@@ -7,6 +7,8 @@ enum Key: Equatable {
     /// A letter or sign, as it should be typed.
     case text(String)
     case shift, delete, space, enter, globe
+    /// Puts the keyboard away. iPads have this key.
+    case hide
     case show(Page)
 }
 
@@ -29,6 +31,8 @@ final class KeysView: UIView {
     var page = Page.letters { didSet { if page != oldValue { build() } } }
     var shift = TouchLayout.Shift.off { didSet { if shift != oldValue { relabel() } } }
     var showsGlobe = false { didSet { if showsGlobe != oldValue { build() } } }
+    /// An iPad's keyboard: bigger letters, wider gaps and a key that hides it.
+    var isLarge = false { didSet { if isLarge != oldValue { build() } } }
 
     var layout = TouchLayout.easternPhonetic { didSet { build() } }
     var clicks = true
@@ -86,7 +90,10 @@ final class KeysView: UIView {
         let globeWidth: CGFloat = showsGlobe ? 1.2 : 0
         rows.append([Cap(.show(page == .letters ? .numbers : .letters), width: 1.5)]
             + (showsGlobe ? [Cap(.globe, width: globeWidth)] : [])
-            + [Cap(.text(",")), Cap(.space, width: 4.5 - globeWidth), Cap(.text("։")), Cap(.enter, width: 2)])
+            + [Cap(.text(",")), Cap(.space, width: 4.5 - globeWidth), Cap(.text("։")), Cap(.enter, width: 2)]
+            + (isLarge ? [Cap(.hide, width: 1.2)] : []))
+        preview.font = .systemFont(ofSize: isLarge ? 38 : 30)
+        more.letterSize = isLarge ? 30 : 24
 
         for cap in rows.joined() { insertSubview(cap, belowSubview: globe) }
         globe.isHidden = !showsGlobe
@@ -96,7 +103,9 @@ final class KeysView: UIView {
 
     private func relabel() {
         for cap in rows.joined() {
+            cap.scale = isLarge ? 1.3 : 1
             switch cap.key {
+            case .hide: cap.show(symbol: "keyboard.chevron.compact.down")
             case .text(let text): cap.show(typed(text))
             case .space: cap.show("")
             case .shift: cap.show(symbol: shift == .off ? "shift" : shift == .once ? "shift.fill" : "capslock.fill")
@@ -124,7 +133,7 @@ final class KeysView: UIView {
             var x: CGFloat = 0
             for cap in row {
                 cap.slot = CGRect(x: x, y: CGFloat(y) * rowHeight, width: cap.width * unit, height: rowHeight)
-                cap.frame = cap.slot.insetBy(dx: 2.5, dy: rowHeight > 38 ? 4 : 3)
+                cap.frame = isLarge ? cap.slot.insetBy(dx: 4, dy: 5) : cap.slot.insetBy(dx: 2.5, dy: rowHeight > 38 ? 4 : 3)
                 if cap.key == .globe { globe.frame = cap.slot }
                 x += cap.slot.width
             }
@@ -224,7 +233,7 @@ final class KeysView: UIView {
             break
         case .text(let text):
             if types { onKey?(.text(typed(text))) }
-        case .space, .enter:
+        case .space, .enter, .hide:
             if types { onKey?(cap.key) }
         }
     }
@@ -349,15 +358,18 @@ private final class Cap: UIView {
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 5).cgPath
     }
 
+    /// How much bigger than a phone's the label is drawn. Set before `show`.
+    var scale: CGFloat = 1
+
     func show(_ text: String, size: CGFloat? = nil) {
         icon.image = nil
         label.text = text
-        label.font = .systemFont(ofSize: size ?? (text.count > 1 ? 17 : 23))
+        label.font = .systemFont(ofSize: (size ?? (text.count > 1 ? 17 : 23)) * scale)
     }
 
     func show(symbol: String) {
         label.text = nil
-        icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18))
+        icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18 * scale))
     }
 }
 
@@ -365,6 +377,7 @@ private final class Cap: UIView {
 private final class MoreView: UIView {
     /// The one under the finger. None once the finger has left for good.
     private(set) var chosen: String?
+    var letterSize: CGFloat = 24
     private var labels: [UILabel] = []
     private var key = CGRect.zero
 
@@ -399,7 +412,7 @@ private final class MoreView: UIView {
                 .insetBy(dx: 3, dy: 3))
             label.text = text
             label.textAlignment = .center
-            label.font = .systemFont(ofSize: 24)
+            label.font = .systemFont(ofSize: letterSize)
             label.layer.cornerRadius = 6
             label.layer.masksToBounds = true
             addSubview(label)

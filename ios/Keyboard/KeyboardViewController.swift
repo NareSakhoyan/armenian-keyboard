@@ -124,7 +124,17 @@ final class KeyboardViewController: UIInputViewController {
     /// Five rows of keys need to be lower than the system's four.
     private func fitScreen() {
         let isWide = traitCollection.verticalSizeClass == .compact // a phone on its side
-        let bar: CGFloat = isWide ? 30 : 40, row: CGFloat = isWide ? 32 : 44
+        // An iPad's floating keyboard is as narrow as a phone's, and is drawn like one.
+        let width = view.bounds.width
+        let isPad = traitCollection.userInterfaceIdiom == .pad && (width == 0 || width > 500)
+        let screen = (view.window?.screen ?? UIScreen.main).bounds.size
+        let bar: CGFloat, row: CGFloat
+        if isPad {
+            (bar, row) = screen.width > screen.height ? (50, 66) : (46, 56)
+        } else {
+            (bar, row) = isWide ? (30, 32) : (40, 44)
+        }
+        keys.isLarge = isPad
         let total = bar + 5 * row + 2
         if barHeight?.constant != bar { barHeight?.constant = bar }
         if let height {
@@ -213,6 +223,8 @@ final class KeyboardViewController: UIInputViewController {
             return keys.page = page
         case .globe:
             return advanceToNextInputMode()
+        case .hide:
+            return dismissKeyboard()
         }
         refresh()
         checkSoon()
