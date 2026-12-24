@@ -31,8 +31,10 @@ not included in anything the developers can see.
 
 ## Erasing it
 
-- **iPhone:** delete the ԱԲԳ Keyboard app. iOS removes everything the keyboard
-  stored with it.
+- **iPhone and iPad:** open the keyboard's settings with the ⚙ button beside the
+  suggestions and tap **Forget**, then **Confirm**, in the **Learned words** row
+  (Սովորած բառերը). Deleting the ԱԲԳ Keyboard app also removes everything the
+  keyboard stored.
 - **Mac:** choose **Forget Learned Phrases…** from the ԱԲԳ menu, or delete the
   folder `~/Library/Application Support/Armenian Keyboard`.
 

@@ -125,7 +125,8 @@ they are about 1,400 of the 4,000 characters allowed.
 
 Checked in the simulator: typing, autocorrect, suggestions, numbers, dark mode and
 landscape on an iPhone 17. Also there: held keys (the `։` key opens two rows of
-signs), the space-bar caret, the double
+signs, the top row gives the digits), the space-bar caret, Delete slid left taking
+a word, forgetting the learned words from the settings, the double
 space, the settings and the typewriter layout, and writing a word by sliding over
 its letters (the line behind the finger, the other guesses in the bar, Delete
 taking the word back, the switch that turns it off). On an iPad (A16): the larger keys,

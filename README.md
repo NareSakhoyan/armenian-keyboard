@@ -109,11 +109,14 @@ above the keys, and does not ask for Full Access.
 - Slide a finger over the letters of a word without lifting it, and the word is
   written with a space after it. The bar offers what else the line could mean,
   and Delete right after takes the whole word back.
+- Hold a key of the top row for its digit, 1 to 0. The digit is in the key's corner.
 - Hold the space bar, or slide along it, to move the caret.
+- Slide left from Delete to take out a word for each key the finger passes.
 - Two quick spaces after a word type «։».
 - The ⚙ button beside the suggestions opens the settings: the phonetic or the
-  typewriter layout, autocorrect, the double space, sliding and key sounds. They are kept
-  inside the keyboard, so they need no Full Access either.
+  typewriter layout, autocorrect, the double space, sliding and key sounds, and a
+  button that forgets the words learned from your typing. They are kept inside
+  the keyboard, so they need no Full Access either.
 
 It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`
 in Xcode 16 or later, pick an iPhone simulator and run. Then add the keyboard in
