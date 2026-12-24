@@ -66,6 +66,22 @@ final class DocumentTarget: TextTarget {
         if !before.isEmpty { before.removeLast() }
     }
 
+    /// Moves the caret over this many characters: back when negative.
+    func moveCaret(by steps: Int) {
+        remember()
+        // iOS counts in UTF-16 units, so an emoji is two.
+        if steps < 0 {
+            let passed = before.suffix(-steps)
+            // Where the app shares no text, one step still reaches the line before.
+            proxy.adjustTextPosition(byCharacterOffset: passed.isEmpty ? -1 : -passed.utf16.count)
+            before.removeLast(passed.count)
+        } else {
+            let passed = (proxy.documentContextAfterInput ?? "").prefix(steps)
+            proxy.adjustTextPosition(byCharacterOffset: passed.isEmpty ? 1 : passed.utf16.count)
+            before += passed
+        }
+    }
+
     private func remember() {
         recent.append((before, Date.timeIntervalSinceReferenceDate))
         if recent.count > 12 { recent.removeFirst() }

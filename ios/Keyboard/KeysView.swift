@@ -21,6 +21,8 @@ enum KeyColor {
 /// Draws the keys and turns touches into key presses.
 final class KeysView: UIView {
     var onKey: ((Key) -> Void)?
+    /// The space bar was dragged: the caret should move this many characters, back when negative.
+    var onCaret: ((Int) -> Void)?
     /// iOS opens its list of keyboards from this button, so it takes its own touches.
     let globe = UIButton(type: .custom)
 
@@ -34,6 +36,15 @@ final class KeysView: UIView {
     private var repeating: Timer?
     private let preview = UILabel()
 
+    /// Runs out when a key has been held long enough to do its second job.
+    private var hold: Timer?
+    /// The held key's other characters, and the finger choosing among them.
+    private let more = MoreView()
+    private var chooser: UITouch?
+    /// The finger moving the caret from the space bar, and where it last moved it.
+    private var steering: (touch: UITouch, x: CGFloat)?
+    private var spaceDownX: CGFloat = 0
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
@@ -46,6 +57,7 @@ final class KeysView: UIView {
         preview.layer.masksToBounds = true
         addSubview(globe)
         addSubview(preview)
+        addSubview(more)
         build()
     }
 
@@ -138,13 +150,23 @@ final class KeysView: UIView {
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
-            // Sliding to the next key corrects the aim.
-            guard let old = pressed[touch], let new = cap(at: touch.location(in: self)), new !== old,
-                  case .text = old.key, case .text = new.key else { continue }
-            old.isPressed = false
-            new.isPressed = true
-            pressed[touch] = new
-            showPreview(of: new)
+            let point = touch.location(in: self)
+            if steering?.touch === touch {
+                steer(to: point.x)
+            } else if chooser === touch {
+                more.choose(at: point)
+            } else if let old = pressed[touch], old.key == .space {
+                // A drag along the space bar need not wait for the hold.
+                if abs(point.x - spaceDownX) > 16 { steer(with: touch) }
+            } else if let old = pressed[touch], let new = cap(at: point), new !== old,
+                      case .text = old.key, case .text = new.key {
+                // Sliding to the next key corrects the aim.
+                old.isPressed = false
+                new.isPressed = true
+                pressed[touch] = new
+                showPreview(of: new)
+                waitForMore(on: new, under: touch)
+            }
         }
     }
 
@@ -163,6 +185,10 @@ final class KeysView: UIView {
         switch cap.key {
         case .text:
             showPreview(of: cap)
+            waitForMore(on: cap, under: touch)
+        case .space:
+            spaceDownX = touch.location(in: self).x
+            hold = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in self?.steer(with: touch) }
         case .delete:
             onKey?(.delete)
             repeating = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
@@ -179,6 +205,16 @@ final class KeysView: UIView {
         guard let cap = pressed.removeValue(forKey: touch) else { return }
         cap.isPressed = false
         preview.isHidden = true
+        hold?.invalidate()
+        hold = nil
+        if steering?.touch === touch { return stopSteering() } // the caret moved; no space
+        if chooser === touch {
+            chooser = nil
+            more.isHidden = true
+            // A vowel and its mark go in as two keys, so they stay in one word.
+            if types { more.chosen?.forEach { onKey?(.text(String($0))) } }
+            return
+        }
         switch cap.key {
         case .delete:
             repeating?.invalidate()
@@ -196,9 +232,54 @@ final class KeysView: UIView {
     private func release() {
         repeating?.invalidate()
         repeating = nil
+        hold?.invalidate()
+        hold = nil
         pressed.values.forEach { $0.isPressed = false }
         pressed = [:]
         preview.isHidden = true
+        chooser = nil
+        more.isHidden = true
+        stopSteering()
+    }
+
+    // MARK: Held keys
+
+    /// A key with more to offer shows it once the finger has stayed a while.
+    private func waitForMore(on cap: Cap, under touch: UITouch) {
+        hold?.invalidate()
+        hold = nil
+        guard case .text(let text) = cap.key, let extra = layout.more[text] else { return }
+        hold = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+            guard let self, self.pressed[touch] === cap else { return }
+            self.preview.isHidden = true
+            // Up to the keyboard's top edge, over the suggestions. iOS draws nothing past it.
+            self.more.show(extra.map(self.typed), above: cap.frame, within: self.bounds.width, top: -self.frame.minY)
+            self.chooser = touch
+        }
+    }
+
+    /// The space bar becomes a trackpad: from here on the finger moves the caret.
+    private func steer(with touch: UITouch) {
+        hold?.invalidate()
+        hold = nil
+        guard steering == nil, pressed[touch]?.key == .space else { return }
+        steering = (touch, touch.location(in: self).x)
+        rows.joined().forEach { $0.isFaded = true }
+    }
+
+    private func steer(to x: CGFloat) {
+        guard let from = steering?.x else { return }
+        let width: CGFloat = 9 // about one letter of the text above
+        let steps = Int((x - from) / width)
+        guard steps != 0 else { return }
+        steering?.x = from + CGFloat(steps) * width
+        onCaret?(steps)
+    }
+
+    private func stopSteering() {
+        guard steering != nil else { return }
+        steering = nil
+        rows.joined().forEach { $0.isFaded = false }
     }
 
     /// Shows the letter above the finger that hides it.
@@ -220,6 +301,8 @@ private final class Cap: UIView {
     /// The key's whole share of the keyboard, gaps included.
     var slot = CGRect.zero
     var isPressed = false { didSet { backgroundColor = color } }
+    /// The keys go pale while the keyboard is a trackpad.
+    var isFaded = false { didSet { [label, icon].forEach { $0.alpha = isFaded ? 0.2 : 1 } } }
 
     private let label = UILabel()
     private let icon = UIImageView()
@@ -274,5 +357,67 @@ private final class Cap: UIView {
     func show(symbol: String) {
         label.text = nil
         icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18))
+    }
+}
+
+/// The other characters of a held key, in a row above it.
+private final class MoreView: UIView {
+    /// The one under the finger. None once the finger has left for good.
+    private(set) var chosen: String?
+    private var labels: [UILabel] = []
+    private var key = CGRect.zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isHidden = true
+        isUserInteractionEnabled = false
+        backgroundColor = KeyColor.preview
+        layer.cornerRadius = 8
+        layer.shadowOffset = CGSize(width: 0, height: 1)
+        layer.shadowRadius = 3
+        layer.shadowOpacity = 0.3
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// `key` is the held key's frame, in the coordinates this view is placed in.
+    /// The row stays below `top`, getting lower if it must.
+    func show(_ options: [String], above key: CGRect, within width: CGFloat, top: CGFloat) {
+        labels.forEach { $0.removeFromSuperview() }
+        self.key = key
+        let bottom = key.minY - 2
+        let size = CGSize(width: max(key.width + 4, 40), height: min(key.height + 10, bottom - top))
+        let total = size.width * CGFloat(options.count)
+        // The first one sits above the key. Near the right edge the row opens leftwards.
+        let opensLeft = key.midX - size.width / 2 + total > width
+        let x = opensLeft ? key.midX + size.width / 2 - total : key.midX - size.width / 2
+        frame = CGRect(x: min(max(x, 0), width - total), y: bottom - size.height, width: total, height: size.height)
+        labels = (opensLeft ? options.reversed() : options).enumerated().map { index, text in
+            let label = UILabel(frame: CGRect(x: CGFloat(index) * size.width, y: 0, width: size.width, height: size.height)
+                .insetBy(dx: 3, dy: 3))
+            label.text = text
+            label.textAlignment = .center
+            label.font = .systemFont(ofSize: 24)
+            label.layer.cornerRadius = 6
+            label.layer.masksToBounds = true
+            addSubview(label)
+            return label
+        }
+        isHidden = false
+        choose(at: CGPoint(x: key.midX, y: key.midY))
+    }
+
+    func choose(at point: CGPoint) {
+        guard !labels.isEmpty else { return chosen = nil }
+        // A finger dragged well below the key wants none of them.
+        let slot = frame.width / CGFloat(labels.count)
+        let index = point.y > key.maxY + key.height
+            ? nil : min(max(Int((point.x - frame.minX) / slot), 0), labels.count - 1)
+        for (offset, label) in labels.enumerated() {
+            label.backgroundColor = offset == index ? .systemBlue : .clear
+            label.textColor = offset == index ? .white : .label
+        }
+        chosen = index.map { labels[$0].text ?? "" }
     }
 }

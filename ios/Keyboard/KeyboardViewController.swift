@@ -43,6 +43,7 @@ final class KeyboardViewController: UIInputViewController {
         ])
 
         keys.onKey = { [weak self] in self?.press($0) }
+        keys.onCaret = { [weak self] in self?.moveCaret(by: $0) }
         keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         bar.onChoose = { [weak self] in self?.choose($0) }
 
@@ -174,6 +175,14 @@ final class KeyboardViewController: UIInputViewController {
     private func choose(_ index: Int) {
         session.choose(index, in: target)
         addedSpace = true
+        refresh()
+        checkSoon()
+    }
+
+    private func moveCaret(by steps: Int) {
+        addedSpace = false
+        target.moveCaret(by: steps)
+        session.caretMoved()
         refresh()
         checkSoon()
     }

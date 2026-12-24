@@ -63,6 +63,30 @@ private let touchSpeller: Speller = {
         #expect(TouchLayout.text(for: "և", shift: .locked) == "ԵՎ")
     }
 
+    @Test func holdingAVowelOffersItsMarks() {
+        for vowel in "աեէըիոօւ".map(String.init) {
+            #expect(layout.more[vowel] == ["\(vowel)\u{055E}", "\(vowel)\u{055C}", "\(vowel)\u{055B}"])
+        }
+        #expect(layout.more["բ"] == nil)
+        #expect(TouchLayout.text(for: "ի\u{055E}", shift: .once) == "Ի\u{055E}")
+        #expect(TouchLayout.text(for: "ի\u{055E}", shift: .locked) == "Ի\u{055E}")
+    }
+
+    @Test func heldKeysAreOnTheKeyboard() {
+        let keys = Set((layout.letters + layout.numbers + layout.symbols).flatMap { $0 })
+        for (key, extra) in layout.more {
+            #expect(keys.contains(key), "\(key) is not a key")
+            #expect(!extra.isEmpty && extra.count <= 4, "\(key) offers \(extra.count)")
+            #expect(!extra.contains(key) && Set(extra).count == extra.count, "\(key) repeats itself")
+        }
+    }
+
+    @Test func aHeldVowelKeepsItsWordTogether() {
+        // The letter and its mark arrive as two keys.
+        tap("ի\u{055E}նչ ")
+        #expect(field.text == "ի\u{055E}նչ ")
+    }
+
     @Test func neighboursComeFromThePhoneRows() {
         func touch(_ a: String, _ b: String) -> Bool {
             let pair = (ArmenianText.encode(a)![0], ArmenianText.encode(b)![0])

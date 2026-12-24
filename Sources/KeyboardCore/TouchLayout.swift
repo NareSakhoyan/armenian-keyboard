@@ -6,13 +6,15 @@ public struct TouchLayout: Sendable {
     public var letters: [[String]]
     public var numbers: [[String]]
     public var symbols: [[String]]
+    /// What a key offers when it is held, besides what it types.
+    public var more: [String: [String]] = [:]
 
     /// What a letter key types with Shift.
     public static func text(for key: String, shift: Shift) -> String {
         switch shift {
         case .off: return key
         // և has no capital of its own, and it is not written ԵՒ as Unicode has it.
-        case .once: return key == "և" ? "Եվ" : key.uppercased()
+        case .once: return key == "և" ? "Եվ" : key.prefix(1).uppercased() + key.dropFirst()
         case .locked: return key == "և" ? "ԵՎ" : key.uppercased()
         }
     }
@@ -35,8 +37,31 @@ public struct TouchLayout: Sendable {
             ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
             ["_", "\\", "|", "~", "<", ">", "$", "€", "&", "@"],
             [".", "?", "!", "'", "…", "\u{058A}", "•"],
-        ]
+        ],
+        more: marked("աեէըիոօւ").merging([
+            ",": ["\u{055D}", "\u{2024}", ";"],
+            "։": [".", ":", "…"],
+            "-": ["–", "—", "\u{058A}"],
+            "«": ["“", "„"],
+            "»": ["”"],
+            "\"": ["“", "”", "„"],
+            "֏": ["$", "€", "£", "₽"],
+            "0": ["°"],
+            "?": ["\u{055E}", "¿"],
+            "!": ["\u{055C}", "¡"],
+            "'": ["\u{055A}", "’"],
+            "%": ["‰"],
+        ]) { $1 }
     )
+
+    /// ՞ ՜ ՛ are written after a word's stressed vowel, so each vowel offers them.
+    private static func marked(_ vowels: String) -> [String: [String]] {
+        var more: [String: [String]] = [:]
+        for vowel in vowels {
+            more[String(vowel)] = ["\u{055E}", "\u{055C}", "\u{055B}"].map { "\(vowel)\($0)" }
+        }
+        return more
+    }
 
     /// Pairs of letters whose keys touch, in both directions.
     func neighbouringLetters() -> [(UInt8, UInt8)] {

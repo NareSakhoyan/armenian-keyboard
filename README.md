@@ -101,6 +101,10 @@ The `ios` folder holds an iPhone app with the same keyboard. It uses the word
 data and typing rules of the Mac keyboard, shows suggestions in a bar above the
 keys, and does not ask for Full Access.
 
+- Hold a vowel for ՞ ՜ ՛ after it, or a sign such as `,` `։` `-` `«` for its
+  relatives. Slide to one and let go.
+- Hold the space bar, or slide along it, to move the caret.
+
 It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`
 in Xcode 16 or later, pick an iPhone simulator and run. Then add the keyboard in
 Settings > General > Keyboard > Keyboards > Add New Keyboard.
