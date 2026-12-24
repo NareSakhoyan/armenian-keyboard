@@ -6,10 +6,17 @@ final class SettingsView: UIView {
     /// Called with the new settings after each change.
     var onChange: ((Settings) -> Void)?
     var onDone: (() -> Void)?
+    /// The user asked, twice, to forget what the keyboard learned from them.
+    var onForget: (() -> Void)?
 
     /// In the order of `Settings.Layout.allCases`.
     private let layouts = UISegmentedControl(items: ["Հնչյունային · Phonetic", "Գրամեքենա · Typewriter"])
     private let corrects = UISwitch(), endsSentences = UISwitch(), swipes = UISwitch(), clicks = UISwitch()
+    private let scroll = UIScrollView()
+    private let forget = UIButton(type: .system)
+    /// A keyboard cannot show an alert, so the button asks by needing a second tap.
+    private enum Forgetting { case idle, asked, done }
+    private var forgetting = Forgetting.idle { didSet { showForget() } }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -30,13 +37,18 @@ final class SettingsView: UIView {
             row("Երկու բացատ՝ վերջակետ", "Two quick spaces type «։»", endsSentences),
             row("Սահելով գրել", "Slide over the letters to write a word", swipes),
             row("Ստեղների ձայն", "Key sounds", clicks),
+            row("Սովորած բառերը", "Learned from your typing", forget),
         ])
+        forget.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        forget.setContentHuggingPriority(.required, for: .horizontal)
+        forget.setContentCompressionResistancePriority(.required, for: .horizontal)
+        forget.addTarget(self, action: #selector(tapForget), for: .touchUpInside)
+        showForget()
         rows.axis = .vertical
         rows.spacing = 10
 
         // A phone on its side has less room than the rows need, so they scroll
         // under the title, which stays.
-        let scroll = UIScrollView()
         if #available(iOS 26.0, *) {
             // The blur iOS puts on a scroll view's edges makes the first row unreadable here.
             scroll.topEdgeEffect.isHidden = true
@@ -67,20 +79,48 @@ final class SettingsView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private func row(_ armenian: String, _ english: String, _ toggle: UISwitch) -> UIView {
+    private func row(_ armenian: String, _ english: String, _ control: UIControl) -> UIView {
         let name = UILabel(), note = UILabel()
         name.text = armenian
         name.font = .systemFont(ofSize: 16)
         note.text = english
         note.font = .systemFont(ofSize: 12)
         note.textColor = .secondaryLabel
+        note.numberOfLines = 2
         let text = UIStackView(arrangedSubviews: [name, note])
         text.axis = .vertical
-        toggle.accessibilityLabel = english
-        toggle.addTarget(self, action: #selector(changed), for: .valueChanged)
-        let row = UIStackView(arrangedSubviews: [text, toggle])
+        if control is UISwitch {
+            control.accessibilityLabel = english
+            control.addTarget(self, action: #selector(changed), for: .valueChanged)
+        }
+        let row = UIStackView(arrangedSubviews: [text, control])
         row.alignment = .center
+        row.spacing = 8
         return row
+    }
+
+    /// Call when the settings come on screen: a half-given answer does not wait.
+    func willShow() {
+        forgetting = .idle
+        scroll.contentOffset = .zero
+        // On a phone held sideways there are rows below the edge. This shows it.
+        scroll.flashScrollIndicators()
+    }
+
+    private func showForget() {
+        switch forgetting {
+        case .idle: forget.setTitle("Մոռանալ · Forget", for: .normal)
+        case .asked: forget.setTitle("Հաստատել · Confirm", for: .normal)
+        case .done: forget.setTitle("Մոռացված է · Forgotten", for: .normal)
+        }
+        forget.tintColor = forgetting == .done ? .secondaryLabel : .systemRed
+        forget.isEnabled = forgetting != .done
+    }
+
+    @objc private func tapForget() {
+        guard forgetting == .asked else { return forgetting = .asked }
+        onForget?()
+        forgetting = .done
     }
 
     private func show() {

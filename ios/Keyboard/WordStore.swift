@@ -58,6 +58,20 @@ final class WordStore {
         write(speller.phrases.text, to: phrasesFile)
     }
 
+    /// Forgets every word and phrase the user taught the keyboard, now and on disk.
+    func forget() {
+        hasNewPhrases = false
+        speller?.setPersonalWords([])
+        speller?.phrases = PhraseMemory()
+        for file in [personalFile, phrasesFile] where FileManager.default.fileExists(atPath: file.path) {
+            do {
+                try FileManager.default.removeItem(at: file)
+            } catch {
+                NSLog("ԱԲԳ: could not remove learned words: \(error)")
+            }
+        }
+    }
+
     /// One word per line.
     private func personalWords() -> Set<String> {
         Set(read(personalFile).split(whereSeparator: \.isNewline).map(String.init))

@@ -63,6 +63,7 @@ final class KeyboardViewController: UIInputViewController {
         ])
         panel.onChange = { [weak self] in self?.settings = $0 }
         panel.onDone = { [weak self] in self?.showSettings(false) }
+        panel.onForget = { [weak self] in self?.forgetWords() }
         bar.onSettings = { [weak self] in self?.showSettings(true) }
         apply()
 
@@ -119,9 +120,19 @@ final class KeyboardViewController: UIInputViewController {
     /// The settings take the place of the keys until they are closed.
     private func showSettings(_ shows: Bool) {
         panel.settings = settings
+        if shows { panel.willShow() }
         panel.isHidden = !shows
         bar.isHidden = shows
         keys.isHidden = shows
+        fitScreen()
+    }
+
+    /// Everything the keyboard learned from the user goes: the words whose
+    /// corrections they undid, and which words they write after which.
+    private func forgetWords() {
+        session.caretMoved() // so a word just finished is not learned after all
+        store.forget()
+        refresh()
     }
 
     /// Five rows of keys need to be lower than the system's four.
@@ -138,7 +149,9 @@ final class KeyboardViewController: UIInputViewController {
             (bar, row) = isWide ? (30, 32) : (40, 44)
         }
         keys.isLarge = isPad
-        let total = bar + 5 * row + 2
+        // An upright phone's settings are a row taller than its keys, and a row
+        // nobody sees is a row nobody finds, so the keyboard grows while they show.
+        let total = bar + 5 * row + 2 + (panel.isHidden || isPad || isWide ? 0 : 46)
         if barHeight?.constant != bar { barHeight?.constant = bar }
         if let height {
             if height.constant != total { height.constant = total }
