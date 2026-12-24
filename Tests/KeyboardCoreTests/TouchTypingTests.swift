@@ -167,4 +167,30 @@ private let touchSpeller: Speller = {
         tap("ձեզ")
         #expect(field.text == "բարև\nձեզ")
     }
+
+    // MARK: Two spaces
+
+    @Test func twoSpacesEndTheSentence() {
+        tap("բարև ")
+        #expect(session.endSentence(in: field))
+        #expect(field.text == "բարև։ ")
+        // Delete takes the space back and nothing more.
+        delete()
+        #expect(field.text == "բարև։")
+    }
+
+    @Test func twoSpacesKeepACorrection() {
+        tap("բարեվ ")
+        #expect(session.endSentence(in: field))
+        #expect(field.text == "բարև։ ")
+    }
+
+    @Test func aFullStopNeedsAWordBeforeIt() {
+        #expect(!session.endSentence(in: field))
+        tap("այո, ")
+        #expect(!session.endSentence(in: field))
+        tap(" ")
+        #expect(!session.endSentence(in: field))
+        #expect(field.text == "այո,  ")
+    }
 }

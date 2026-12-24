@@ -173,6 +173,25 @@ public final class TypingSession {
         endWord(with: " ")
     }
 
+    /// A second space right after a word: the first becomes «։», as two spaces
+    /// make a full stop on the system keyboard. Returns false, changing nothing,
+    /// when the caret isn't one space after a word.
+    public func endSentence(in target: some TextTarget) -> Bool {
+        guard let before = target.textBeforeCaret(), before.last == " ", let last = before.dropLast().last,
+              !last.isWhitespace, !Self.neverBeforeAStop.contains(last) else { return false }
+        _ = finishWaitingCorrection(in: target, isLastTry: true)
+        guard target.replace(" ", with: "։ ") else { return false }
+        lastCorrection = nil // Delete now takes the space back, not the correction
+        startsSentence = true
+        context = .sentenceStart
+        return true
+    }
+
+    /// Punctuation and opening signs. A full stop after one of these is a mistake.
+    private static let neverBeforeAStop: Set<Character> = [
+        "։", ":", ".", "․", ",", ";", "՝", "!", "?", "…", "-", "–", "—", "\u{058A}", "(", "«", "/",
+    ]
+
     /// Call when Return is tapped. The keyboard adds the line break itself.
     public func endLine() {
         lastCorrection = nil

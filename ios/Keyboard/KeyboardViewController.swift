@@ -14,6 +14,8 @@ final class KeyboardViewController: UIInputViewController {
     private var height: NSLayoutConstraint?
 
     private var lastShiftTap: TimeInterval = 0
+    /// When Space typed a space, if it was the last key. Tells two quick taps from two spaces.
+    private var lastSpace: TimeInterval = 0
     /// The last key was a tapped suggestion, which put a space after its word.
     private var addedSpace = false
     private var check: DispatchWorkItem?
@@ -143,8 +145,9 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: Keys
 
     private func press(_ key: Key) {
-        let followsSuggestion = addedSpace
+        let followsSuggestion = addedSpace, spaceBefore = lastSpace
         addedSpace = false
+        lastSpace = 0
         switch key {
         case .text(let text):
             // "word," rather than "word ," after a tapped suggestion.
@@ -154,7 +157,12 @@ final class KeyboardViewController: UIInputViewController {
             }
             session.type(text, in: target)
         case .space:
-            session.type(" ", in: target)
+            let now = Date.timeIntervalSinceReferenceDate
+            // Two quick taps after a word end the sentence, as on the system keyboard.
+            if now - spaceBefore > 0.5 || !session.endSentence(in: target) {
+                session.type(" ", in: target)
+                lastSpace = now
+            }
             keys.page = .letters
         case .enter:
             session.endLine()
