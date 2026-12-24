@@ -453,6 +453,8 @@ private final class MoreView: UIView {
     var letterSize: CGFloat = 24
     private var labels: [UILabel] = []
     private var key = CGRect.zero
+    /// How many stand side by side, in how many rows, and whether they run leftwards.
+    private var perRow = 1, rowCount = 1, opensLeft = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -474,18 +476,27 @@ private final class MoreView: UIView {
         labels.forEach { $0.removeFromSuperview() }
         self.key = key
         let bottom = key.minY - 2
-        let size = CGSize(width: max(key.width + 4, 40), height: min(key.height + 10, bottom - top))
-        let total = size.width * CGFloat(options.count)
+        // More than five would be a long way to slide, so they take two rows,
+        // the first ones in the row nearest the finger.
+        perRow = options.count > 5 ? (options.count + 1) / 2 : max(options.count, 1)
+        rowCount = options.count > perRow ? 2 : 1
+        let size = CGSize(width: max(key.width + 4, 40), height: min(key.height + 10, (bottom - top) / CGFloat(rowCount)))
+        let total = size.width * CGFloat(perRow)
         // The first one sits above the key. Near the right edge the row opens leftwards.
-        let opensLeft = key.midX - size.width / 2 + total > width
+        opensLeft = key.midX - size.width / 2 + total > width
         let x = opensLeft ? key.midX + size.width / 2 - total : key.midX - size.width / 2
-        frame = CGRect(x: min(max(x, 0), width - total), y: bottom - size.height, width: total, height: size.height)
-        labels = (opensLeft ? options.reversed() : options).enumerated().map { index, text in
-            let label = UILabel(frame: CGRect(x: CGFloat(index) * size.width, y: 0, width: size.width, height: size.height)
-                .insetBy(dx: 3, dy: 3))
+        let height = size.height * CGFloat(rowCount)
+        frame = CGRect(x: min(max(x, 0), width - total), y: bottom - height, width: total, height: height)
+        labels = options.enumerated().map { index, text in
+            let column = opensLeft ? perRow - 1 - index % perRow : index % perRow
+            let label = UILabel(frame: CGRect(x: CGFloat(column) * size.width, y: height - CGFloat(index / perRow + 1) * size.height,
+                                              width: size.width, height: size.height).insetBy(dx: 3, dy: 3))
             label.text = text
             label.textAlignment = .center
-            label.font = .systemFont(ofSize: letterSize)
+            // ՛ ՜ ՝ ՞ are drawn small and high, so alone they get a little more size
+            // to be told apart. Every other sign is the size of a letter.
+            let isSmallMark = text.count == 1 && ("\u{055B}"..."\u{055E}").contains(text)
+            label.font = .systemFont(ofSize: isSmallMark ? letterSize * 1.15 : letterSize)
             label.layer.cornerRadius = 6
             label.layer.masksToBounds = true
             addSubview(label)
@@ -498,9 +509,13 @@ private final class MoreView: UIView {
     func choose(at point: CGPoint) {
         guard !labels.isEmpty else { return chosen = nil }
         // A finger dragged well below the key wants none of them.
-        let slot = frame.width / CGFloat(labels.count)
-        let index = point.y > key.maxY + key.height
-            ? nil : min(max(Int((point.x - frame.minX) / slot), 0), labels.count - 1)
+        var index: Int?
+        if point.y <= key.maxY + key.height {
+            let across = min(max(Int((point.x - frame.minX) / (frame.width / CGFloat(perRow))), 0), perRow - 1)
+            // A finger still on the key, below them all, means the nearest row.
+            let up = min(max(Int((frame.maxY - point.y) / (frame.height / CGFloat(rowCount))), 0), rowCount - 1)
+            index = min(up * perRow + (opensLeft ? perRow - 1 - across : across), labels.count - 1)
+        }
         for (offset, label) in labels.enumerated() {
             label.backgroundColor = offset == index ? .systemBlue : .clear
             label.textColor = offset == index ? .white : .label

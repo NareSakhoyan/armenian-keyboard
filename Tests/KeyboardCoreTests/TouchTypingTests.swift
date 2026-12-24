@@ -76,9 +76,20 @@ private let touchSpeller: Speller = {
         let keys = Set((layout.letters + layout.numbers + layout.symbols).flatMap { $0 })
         for (key, extra) in layout.more {
             #expect(keys.contains(key), "\(key) is not a key")
-            #expect(!extra.isEmpty && extra.count <= 4, "\(key) offers \(extra.count)")
+            // One row holds four. Only the full stop has two rows of five.
+            #expect(!extra.isEmpty && extra.count <= (key == "։" ? 10 : 4), "\(key) offers \(extra.count)")
             #expect(!extra.contains(key) && Set(extra).count == extra.count, "\(key) repeats itself")
         }
+    }
+
+    @Test(arguments: [TouchLayout.easternPhonetic, .typewriter])
+    func theFullStopOffersTheOtherSigns(layout: TouchLayout) {
+        // It is on the letter page, so no sign is more than a hold away.
+        #expect(layout.letters.joined().contains("։") || layout.numbers.joined().contains("։"))
+        let signs = layout.more["։"] ?? []
+        // The Armenian signs fill the first row, the one nearest the finger.
+        #expect(Array(signs.prefix(5)) == ["\u{055D}", "\u{2024}", "\u{055E}", "\u{055C}", "\u{055B}"])
+        #expect(Set(signs.dropFirst(5)) == [".", "?", "!", "…", ":"])
     }
 
     @Test func aHeldVowelKeepsItsWordTogether() {

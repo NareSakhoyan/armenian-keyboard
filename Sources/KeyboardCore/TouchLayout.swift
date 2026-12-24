@@ -58,7 +58,9 @@ public struct TouchLayout: Sendable {
 
     private static let heldKeys = marked("աեէըիոօւ").merging([
         ",": ["\u{055D}", "\u{2024}", ";"],
-        "։": [".", ":", "…"],
+        // The full stop gathers the signs a sentence may need. The keyboard shows
+        // them in two rows: the Armenian ones nearest the finger, the rest above.
+        "։": ["\u{055D}", "\u{2024}", "\u{055E}", "\u{055C}", "\u{055B}", ".", "?", "!", "…", ":"],
         "-": ["–", "—", "\u{058A}"],
         "«": ["“", "„"],
         "»": ["”"],

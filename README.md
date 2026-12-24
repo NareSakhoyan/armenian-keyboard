@@ -102,8 +102,10 @@ The `ios` folder holds an app for iPhone and iPad with the same keyboard. It use
 the word data and typing rules of the Mac keyboard, shows suggestions in a bar
 above the keys, and does not ask for Full Access.
 
-- Hold a vowel for ՞ ՜ ՛ after it, or a sign such as `,` `։` `-` `«` for its
+- Hold a vowel for ՞ ՜ ՛ after it, or a sign such as `,` `-` `«` for its
   relatives. Slide to one and let go.
+- Hold `։` for the other signs of a sentence: ՝ ․ ՞ ՜ ՛ nearest the finger, and
+  `.` `?` `!` `…` `:` above them. Letting go at once types ՝.
 - Slide a finger over the letters of a word without lifting it, and the word is
   written with a space after it. The bar offers what else the line could mean,
   and Delete right after takes the whole word back.
