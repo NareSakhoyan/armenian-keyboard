@@ -25,6 +25,8 @@ final class KeysView: UIView {
     var onKey: ((Key) -> Void)?
     /// The space bar was dragged: the caret should move this many characters, back when negative.
     var onCaret: ((Int) -> Void)?
+    /// The finger slid left from Delete: the word before the caret should go.
+    var onDeleteWord: (() -> Void)?
     /// iOS opens its list of keyboards from this button, so it takes its own touches.
     let globe = UIButton(type: .custom)
 
@@ -54,6 +56,9 @@ final class KeysView: UIView {
     /// The finger moving the caret from the space bar, and where it last moved it.
     private var steering: (touch: UITouch, x: CGFloat)?
     private var spaceDownX: CGFloat = 0
+    /// Where the finger came down on Delete, and how many words its slide has taken.
+    private var deleteDownX: CGFloat = 0
+    private var deletedWords = 0
     /// Where each finger has been since it came down on a letter.
     private var lines: [UITouch: [CGPoint]] = [:]
     /// The finger that is writing a word by sliding, and the line drawn behind it.
@@ -190,6 +195,8 @@ final class KeysView: UIView {
             } else if let old = pressed[touch], old.key == .space {
                 // A drag along the space bar need not wait for the hold.
                 if abs(point.x - spaceDownX) > 16 { steer(with: touch) }
+            } else if pressed[touch]?.key == .delete {
+                deleteWords(to: point.x)
             } else if lines[touch] != nil, goesFar(touch, to: point) {
                 startSwipe(with: touch)
             } else if let old = pressed[touch], let new = cap(at: point), new !== old,
@@ -228,6 +235,8 @@ final class KeysView: UIView {
             spaceDownX = touch.location(in: self).x
             hold = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in self?.steer(with: touch) }
         case .delete:
+            deleteDownX = touch.location(in: self).x
+            deletedWords = 0
             onKey?(.delete)
             repeating = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
                 self?.repeating = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { _ in self?.onKey?(.delete) }
@@ -344,6 +353,22 @@ final class KeysView: UIView {
             self.more.show(extra.map(self.typed), above: cap.frame, within: self.bounds.width, top: -self.frame.minY)
             self.chooser = touch
         }
+    }
+
+    /// Delete slid leftwards takes a word for each key's width the finger has gone.
+    /// Sliding back gives nothing back.
+    private func deleteWords(to x: CGFloat) {
+        let keyWidth = bounds.width / CGFloat(layout.letters.first?.count ?? 10)
+        let wanted = Int((deleteDownX - x) / keyWidth)
+        guard wanted > deletedWords else { return }
+        // The finger is choosing words now, so the key stops repeating.
+        repeating?.invalidate()
+        repeating = nil
+        for _ in deletedWords..<wanted {
+            if clicks { UIDevice.current.playInputClick() }
+            onDeleteWord?()
+        }
+        deletedWords = wanted
     }
 
     /// The space bar becomes a trackpad: from here on the finger moves the caret.

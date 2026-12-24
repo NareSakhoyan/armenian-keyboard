@@ -219,6 +219,52 @@ private let touchSpeller: Speller = {
         #expect(field.text == "այո,  ")
     }
 
+    // MARK: Deleting a word
+
+    @Test func deleteSlidSidewaysTakesAWord() {
+        tap("բարև ձեզ")
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "բարև ")
+        // The space after a word goes with it.
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "")
+        #expect(!session.deleteWord(in: field))
+    }
+
+    @Test func aDeletedWordTakesItsSignsAlong() {
+        tap("այո, իհարկե։ ")
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "այո, ")
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "")
+    }
+
+    @Test func deletingAWordStopsAtTheLine() {
+        tap("մեկ")
+        session.endLine()
+        field.insert("\n")
+        tap("երկու")
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "մեկ\n")
+        // The line break goes alone, and the word above it stays.
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "մեկ")
+    }
+
+    @Test func typingGoesOnAfterADeletedWord() {
+        tap("ես գնում եմ")
+        #expect(session.deleteWord(in: field))
+        tap("ենք ")
+        #expect(field.text == "ես գնում ենք ")
+        // What is left of a half-deleted word is still a word.
+        #expect(session.deleteWord(in: field))
+        #expect(field.text == "ես գնում ")
+        for _ in 0..<4 { delete() } // the space, then ո ւ մ
+        #expect(field.text == "ես գն")
+        tap("ացի ")
+        #expect(field.text == "ես գնացի ")
+    }
+
     // MARK: Swiping
 
     /// The keys as an iPhone 17 draws them.

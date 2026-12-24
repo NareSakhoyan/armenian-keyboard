@@ -68,6 +68,7 @@ final class KeyboardViewController: UIInputViewController {
 
         keys.onKey = { [weak self] in self?.press($0) }
         keys.onCaret = { [weak self] in self?.moveCaret(by: $0) }
+        keys.onDeleteWord = { [weak self] in self?.deleteWord() }
         keys.onSwipe = { [weak self] in self?.swipe($0, over: $1) ?? false }
         keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         bar.onChoose = { [weak self] in self?.choose($0) }
@@ -249,6 +250,19 @@ final class KeyboardViewController: UIInputViewController {
         refresh()
         checkSoon()
         return true
+    }
+
+    /// Delete slid leftwards. Where the app shares no text there is no word to
+    /// find, so one character goes instead.
+    private func deleteWord() {
+        addedSpace = false
+        lastSpace = 0
+        if !session.deleteWord(in: target) {
+            target.deleteBackward()
+            session.caretMoved()
+        }
+        refresh()
+        checkSoon()
     }
 
     private func moveCaret(by steps: Int) {

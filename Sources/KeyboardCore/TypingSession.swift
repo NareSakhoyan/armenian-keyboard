@@ -181,6 +181,31 @@ public final class TypingSession {
         return delete(undo: undo, modifiers: [], in: target)
     }
 
+    /// Delete slid sideways: what is left of the word before the caret goes, with
+    /// the spaces and signs after it. Returns false, deleting nothing, when the
+    /// app shares no text to find the word in.
+    public func deleteWord(in target: some TextTarget) -> Bool {
+        lastCorrection = nil
+        swiped = nil
+        finished = nil // a word that is being taken out is not one to learn
+        guard let before = target.textBeforeCaret() else { return false }
+        let length = Self.lastWordLength(in: before)
+        guard length > 0, target.replace(String(before.suffix(length)), with: "") else { return false }
+        caretMoved()
+        return true
+    }
+
+    /// How many characters at the end of a text make its last word: the spaces and
+    /// signs that follow it, then its letters. A line break goes alone.
+    static func lastWordLength(in text: String) -> Int {
+        if text.last?.isNewline == true { return 1 }
+        func isInWord(_ character: Character) -> Bool {
+            character.isLetter || character.isNumber || ArmenianText.innerMarks.contains(character)
+        }
+        let signs = text.reversed().prefix { !isInWord($0) && !$0.isNewline }.count
+        return signs + text.dropLast(signs).reversed().prefix(while: isInWord).count
+    }
+
     /// A tap on a suggestion: the word goes in, followed by a space. After a
     /// swipe, the suggestion takes the swiped word's place.
     public func choose(_ index: Int, in target: some TextTarget) {
