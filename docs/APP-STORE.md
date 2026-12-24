@@ -50,7 +50,7 @@ project's build settings and repeat steps 3 to 5.
 | Marketing URL | `https://github.com/NareSakhoyan/armenian-keyboard` |
 | App Privacy | Data Not Collected |
 | Keywords | `հայերեն,ստեղնաշար,հայկական,hayeren,armenia,autocorrect,phonetic,typing,abg` |
-| Screenshots | The five pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size) |
+| Screenshots | The five pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size). The app now runs on iPad too, so the store also asks for 13-inch iPad pictures (2064 × 2752), which are not made yet |
 | Copyright | `2026 armkeyboard and contributors`, as in `LICENSE` |
 | Content Rights | Yes, it contains third-party content (the word lists), and you have the rights: their open licenses are credited in the app |
 | App Review contact | The name, email and phone number (with `+` and the country code) of whoever answers Apple's questions |
@@ -124,9 +124,14 @@ they are about 1,400 of the 4,000 characters allowed.
 ## What was checked, and what was not
 
 Checked in the simulator: typing, autocorrect, suggestions, numbers, dark mode and
-landscape on an iPhone 17, and typing on an iPad, where App Review may also try the
-app. The release version builds and archives for real iPhones, and uses none of the
-APIs that need a privacy manifest. The keyboard used 36 MB of memory in the
+landscape on an iPhone 17. Also there: held keys, the space-bar caret, the double
+space, the settings and the typewriter layout. On an iPad (A16): the larger keys,
+the key that hides the keyboard, and both ways of holding the iPad. The release
+version builds and archives for real iPhones and iPads. The keyboard keeps its
+settings in `UserDefaults`, an API Apple wants a reason for, so the app and the
+keyboard each carry a privacy manifest (`PrivacyInfo.xcprivacy`) that gives reason
+`CA92.1`: read and written only by the keyboard itself. If the settings ever move
+to an App Group, the reason becomes `1C8F.1`. The keyboard used 43 MB of memory in the
 simulator; iPhones close a keyboard that uses too much, and Apple doesn't publish
 the limit.
 

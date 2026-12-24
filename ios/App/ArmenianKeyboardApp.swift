@@ -53,10 +53,10 @@ struct SetupView: View {
                     Add New Keyboard.
 
                     Ստեղնաշարը ինտերնետ չի օգտագործում և Full Access չի պահանջում։ \
-                    Սովորած բառերը մնում են այս հեռախոսում։
+                    Սովորած բառերը մնում են այս սարքում։
 
                     The keyboard never uses the internet and does not ask for Full Access. \
-                    The words it learns stay on this phone.
+                    The words it learns stay on this device.
                     """)
                 }
 

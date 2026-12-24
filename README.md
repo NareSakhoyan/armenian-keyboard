@@ -97,13 +97,17 @@ macOS switches smart keyboards off in password fields, so ԱԲԳ can't type ther
 
 ## iPhone
 
-The `ios` folder holds an iPhone app with the same keyboard. It uses the word
-data and typing rules of the Mac keyboard, shows suggestions in a bar above the
-keys, and does not ask for Full Access.
+The `ios` folder holds an app for iPhone and iPad with the same keyboard. It uses
+the word data and typing rules of the Mac keyboard, shows suggestions in a bar
+above the keys, and does not ask for Full Access.
 
 - Hold a vowel for ՞ ՜ ՛ after it, or a sign such as `,` `։` `-` `«` for its
   relatives. Slide to one and let go.
 - Hold the space bar, or slide along it, to move the caret.
+- Two quick spaces after a word type «։».
+- The ⚙ button beside the suggestions opens the settings: the phonetic or the
+  typewriter layout, autocorrect, the double space and key sounds. They are kept
+  inside the keyboard, so they need no Full Access either.
 
 It is not on the App Store yet. To try it, open `ios/ArmenianKeyboard.xcodeproj`
 in Xcode 16 or later, pick an iPhone simulator and run. Then add the keyboard in
