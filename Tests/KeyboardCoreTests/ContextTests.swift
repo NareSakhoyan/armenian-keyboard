@@ -37,6 +37,33 @@ private let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponen
         #expect(speller.completions(for: "հա", in: after("Հայաստանի ")) != speller.completions(for: "հա"))
     }
 
+    // MARK: Simplest first
+
+    @Test func offersAWordOneLetterAway() {
+        #expect(speller.completions(for: "այսօ").first == "այսօր")
+        #expect(speller.completions(for: "գնու").first == "գնում")
+    }
+
+    @Test func aWordComesBeforeItsLongerForms() {
+        #expect(speller.completions(for: "այսօ") == ["այսօր", "այսօրվա", "այսօրվանից"])
+        // քաղաքական and քաղաքի are a little commoner than քաղաք, Երևանի than Երևան.
+        #expect(speller.completions(for: "քաղ") == ["քաղաք", "քաղաքական", "քաղաքի"])
+        #expect(speller.completions(for: "Երև").first == "Երևան")
+    }
+
+    @Test func aRareShortFormStaysBehind() {
+        // այսօրվան is a hundred times rarer than այսօրվանից.
+        #expect(!speller.completions(for: "այսօ").contains("այսօրվան"))
+    }
+
+    @Test func aBarWithRoomOffersLongerWordsAfterACommonOne() {
+        #expect(speller.completions(for: "այս") == [])
+        speller.longerWordMargin = 110
+        #expect(speller.completions(for: "այս") == ["այստեղ", "այսպես", "այսօր"])
+        // Nothing that starts with էլ comes close to էլ itself.
+        #expect(speller.completions(for: "էլ") == [])
+    }
+
     @Test func oneLetterNeedsAClearContext() {
         #expect(speller.completions(for: "հ") == [])
         #expect(speller.completions(for: "հ", in: after("Հայաստանի ")).first?.lowercased() == "հանրապետության")

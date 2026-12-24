@@ -27,9 +27,17 @@ public final class Speller {
         var contextWeight = 0.8
         /// A single letter is completed only if the word is at least this likely.
         var singleLetterScore = 670
+        /// How many completions are compared before the best few are kept.
+        var completionPool = 8
+        /// A word goes before its own longer forms unless it is this much rarer.
+        var shortFormLead = 100
     }
 
     var tuning = Tuning()
+
+    /// How much rarer than a finished word a longer word may be and still be offered.
+    /// Zero suits grey text in the line; a bar with room for three can afford more.
+    public var longerWordMargin = 0
 
     private let forms: WordForms
     private let seen: WordForms
@@ -122,38 +130,56 @@ public final class Speller {
         // After a common short word like էլ, offer only words that are commoner still.
         var floor = 0
         if informal.contains(lowercased) || personal.contains(lowercased) {
-            floor = InformalWords.score
+            floor = InformalWords.score - longerWordMargin
         } else if let index = range.first, list.length(at: index) == typed.count {
-            floor = score(index)
+            floor = score(index) - longerWordMargin
         }
         if let habit = habits[lowercased] { floor = Self.mix(floor, habit: habit) }
         if typed.count == 1 { floor = max(floor, tuning.singleLetterScore) }
 
+        // More than `limit` are kept at first, so a word can be found beside its longer forms.
+        let room = max(limit, tuning.completionPool)
         var best: [(text: String, score: Int)] = []
         func offer(_ score: Int, _ text: @autoclosure () -> String) {
-            guard score > floor, best.count < limit || score > best[best.count - 1].score else { return }
+            guard score > floor, best.count < room || score > best[best.count - 1].score else { return }
             best.insert((text(), score), at: best.firstIndex { $0.score < score } ?? best.count)
-            if best.count > limit { best.removeLast() }
+            if best.count > room { best.removeLast() }
         }
         // Words the user likes here, looked up once so the loop below stays quick.
-        habits = habits.filter { $0.key.hasPrefix(lowercased) && $0.key.count >= prefix.count + 2 }
+        habits = habits.filter { $0.key.hasPrefix(lowercased) && $0.key.count > prefix.count }
         for (word, habit) in habits {
             let index = ArmenianText.encode(word).flatMap(list.index(of:))
             let isName = index.map { list[$0].isName } ?? false
             offer(Self.mix(index.map(score) ?? 0, habit: habit), isCapitalised || isName ? ArmenianText.capitalized(word) : word)
         }
-        // Finishing a single letter would cost as many key presses as typing it.
-        for index in range where list.length(at: index) >= typed.count + 2 {
+        // A word one letter away counts too: leaving այսօր out while its longer forms
+        // are offered reads as a wrong guess.
+        for index in range where list.length(at: index) > typed.count {
             let entry = list[index], points = score(index) - (entry.isName && !isCapitalised ? 100 : 0)
-            guard points > floor, best.count < limit || points > best[best.count - 1].score else { continue }
+            guard points > floor, best.count < room || points > best[best.count - 1].score else { continue }
             if !habits.isEmpty, habits[ArmenianText.decode(entry.codes)] != nil { continue }
             offer(points, text(entry, capitalised: isCapitalised))
         }
-        for word in personal.union(informal.words) where word.hasPrefix(lowercased) && word.count >= prefix.count + 2 {
+        for word in personal.union(informal.words) where word.hasPrefix(lowercased) && word.count > prefix.count {
             guard habits[word] == nil, let codes = ArmenianText.encode(word), list.index(of: codes) == nil else { continue }
             offer(InformalWords.score, isCapitalised ? ArmenianText.capitalized(word) : word)
         }
-        return best.map(\.text)
+        return simplestFirst(best).prefix(limit).map(\.text)
+    }
+
+    /// Puts a word before its own longer forms, այսօր before այսօրվա, even when a
+    /// longer form is somewhat commoner. Takes and returns the best first.
+    private func simplestFirst(_ found: [(text: String, score: Int)]) -> [(text: String, score: Int)] {
+        let words = found.map { $0.text.lowercased() }
+        let lifted = found.indices.map { short in
+            found.indices.filter { words[$0].hasPrefix(words[short]) && found[$0].score - found[short].score <= tuning.shortFormLead }
+                .reduce(found[short].score) { max($0, found[$1].score) }
+        }
+        return found.indices.sorted { a, b in
+            if lifted[a] != lifted[b] { return lifted[a] > lifted[b] }
+            if words[a].count != words[b].count { return words[a].count < words[b].count }
+            return a < b
+        }.map { found[$0] }
     }
 
     // MARK: Corrections

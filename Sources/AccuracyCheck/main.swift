@@ -6,6 +6,11 @@ import Foundation
 
 let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources")
 let speller = Speller(resources: resources)!
+// To try other numbers: SHORT_FORM_LEAD=0 turns "a word before its longer forms" off,
+// LONGER_WORD_MARGIN=110 is what the iPhone's suggestion bar uses.
+let settings = ProcessInfo.processInfo.environment
+if let lead = settings["SHORT_FORM_LEAD"].flatMap(Int.init) { speller.tuning.shortFormLead = lead }
+if let margin = settings["LONGER_WORD_MARGIN"].flatMap(Int.init) { speller.longerWordMargin = margin }
 
 struct SeededRandom: RandomNumberGenerator {
     var state: UInt64
@@ -42,7 +47,7 @@ let tested = (0..<12_000).map { _ in places.randomElement(using: &random)! }
 for letters in 1...4 {
     for usesContext in [false, true] {
         var shown = 0, first = 0, listed = 0, total = 0, time = 0.0, slowest = 0.0
-        for (word, context) in tested where word.count >= letters + 2 {
+        for (word, context) in tested where word.count > letters {
             total += 1
             let begin = DispatchTime.now().uptimeNanoseconds
             let found = speller.completions(for: String(word.prefix(letters)), in: usesContext ? context : .unknown)

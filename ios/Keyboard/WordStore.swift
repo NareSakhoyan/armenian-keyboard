@@ -31,6 +31,9 @@ final class WordStore {
                 self.isLoading = false
                 guard let speller else { return NSLog("ԱԲԳ: word files are missing or damaged; suggestions are off") }
                 speller.use(self.layout)
+                // The bar has room for three, so a finished word still shows its
+                // common longer ones: այստեղ, այսպես and այսօր after այս.
+                speller.longerWordMargin = 110
                 speller.setPersonalWords(self.personalWords())
                 speller.phrases = PhraseMemory(text: self.read(self.phrasesFile))
                 self.speller = speller

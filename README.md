@@ -59,6 +59,7 @@ pick **ր on the R Key, ռ on 8** from the ԱԲԳ menu.
 
 - The rest of the word appears in grey after the cursor. **Tab** takes it.
 - Suggestions take the previous two words into account: մեծ նշ… offers նշանակություն.
+- The plain word comes before its longer forms: այսօ… offers այսօր, then այսօրվա.
 - The keyboard learns phrases you type more than once. See [Privacy](#privacy).
 - **↓** opens a list with other choices. **↓** and **↑** move, and **Return** takes one.
 - The list opens by itself for corrections, in the middle of a line, and in apps
