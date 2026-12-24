@@ -87,6 +87,28 @@ private let touchSpeller: Speller = {
         #expect(field.text == "ի\u{055E}նչ ")
     }
 
+    @Test func typewriterHasEveryLetterOnce() {
+        let rows = TouchLayout.typewriter.letters
+        let letters = rows.flatMap { $0 }.filter { $0.allSatisfy(ArmenianText.isLetter) }
+        #expect(letters.count == 39)
+        #expect(Set(letters) == Set(layout.letters.flatMap { $0 }))
+        #expect(rows.map(\.count) == [10, 12, 11, 10])
+        #expect(rows[1].joined() == "ճփբսմուկըթծց")
+        #expect(rows[2].joined() == "ջվգեանիտհպր")
+        #expect(rows[3].joined() == "ժդչյզլքխշռ")
+    }
+
+    @Test func typewriterKeysTouchOtherLetters() {
+        func touch(_ a: String, _ b: String, on layout: TouchLayout) -> Bool {
+            let pair = (ArmenianText.encode(a)![0], ArmenianText.encode(b)![0])
+            return layout.neighbouringLetters().contains { $0 == pair }
+        }
+        #expect(touch("ա", "ե", on: .typewriter))
+        #expect(touch("ա", "մ", on: .typewriter) && touch("ա", "ո", on: .typewriter)) // the two above it
+        #expect(!touch("ա", "ս", on: .typewriter))
+        #expect(touch("ա", "ս", on: .easternPhonetic))
+    }
+
     @Test func neighboursComeFromThePhoneRows() {
         func touch(_ a: String, _ b: String) -> Bool {
             let pair = (ArmenianText.encode(a)![0], ArmenianText.encode(b)![0])
