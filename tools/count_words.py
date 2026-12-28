@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Count Armenian words in a Wikipedia dump read from stdin (.xml.bz2).
 
-    curl -s DUMP_URL | python3 tools/count_words.py counts.tsv heldout.txt
+    curl -s DUMP_URL | python3 tools/count_words.py counts.tsv heldout.txt [--western]
 
 Writes "word<TAB>lowercase count<TAB>capitalised count". Capitals at the start
 of a sentence are ignored, so names can be told apart from ordinary words.
 Every 25th article is left out of the counts and saved for accuracy tests.
+
+--western is for Western Armenian Wikipedia (hywwiki), which is written in the
+classical spelling: եւ stays two letters, and the few articles in the reformed
+spelling are skipped.
 """
 import bz2
 import re
@@ -27,6 +31,20 @@ CLEANUP = [
     (re.compile(r"'{2,}"), ""),
 ]
 TEMPLATE = re.compile(r"\{\{[^{}]*\}\}", re.S)
+# The reformed spelling writes ություն and ավ where the classical has ութիւն and աւ.
+REFORMED = re.compile(r"ությ|ավ")
+CLASSICAL = re.compile(r"ութի|աւ")
+
+
+def spell(text, western=False):
+    """Drops the marks written inside words and keeps one spelling of եւ: the
+    letter և in the reformed spelling, two letters in the classical one."""
+    text = text.translate(MARKS)
+    return text.replace("և", "եւ") if western else text.replace("եւ", "և")
+
+
+def is_reformed(text):
+    return len(REFORMED.findall(text)) > len(CLASSICAL.findall(text))
 
 
 def clean(text):
@@ -66,10 +84,14 @@ def articles(stream):
 
 
 def main():
+    western = "--western" in sys.argv
+    counts_path, heldout_path = [argument for argument in sys.argv[1:] if argument != "--western"]
     lower, upper = Counter(), Counter()
-    with open(sys.argv[2], "w", encoding="utf-8") as heldout:
+    with open(heldout_path, "w", encoding="utf-8") as heldout:
         for number, raw in enumerate(articles(sys.stdin.buffer)):
-            text = clean(raw).translate(MARKS).replace("եւ", "և")
+            text = spell(clean(raw), western)
+            if western and is_reformed(text):
+                continue
             if number % 25 == 0:
                 heldout.write(text + "\n")
                 continue
@@ -79,7 +101,7 @@ def main():
                         lower[word] += 1
                     elif position and word[1:] == word[1:].lower():
                         upper[word.lower()] += 1
-    with open(sys.argv[1], "w", encoding="utf-8") as out:
+    with open(counts_path, "w", encoding="utf-8") as out:
         for word in sorted(lower.keys() | upper.keys()):
             if lower[word] + upper[word] >= 3:
                 out.write(f"{word}\t{lower[word]}\t{upper[word]}\n")

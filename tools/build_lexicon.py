@@ -2,6 +2,11 @@
 """Build the word files that the keyboard ships.
 
     python3 tools/build_lexicon.py AFF DIC WIKI_COUNTS SUBTITLE_COUNTS OUT_DIR
+    python3 tools/build_lexicon.py --western AFF DIC WIKI_COUNTS TREEBANK_COUNTS OUT_DIR
+
+The second form builds the Western Armenian files, named western-forms.dawg
+and so on. Its everyday words come from tools/count_treebank.py, as there are
+no subtitles in Western Armenian.
 
 forms.dawg       every form the spelling dictionary accepts (yes/no lookups)
 frequencies.txt  common words and how often they occur (ranking and completion)
@@ -22,6 +27,32 @@ from expand_hunspell import expand  # noqa: E402
 ARMENIAN = re.compile(r"[ա-և]+")
 # One code per letter: U+0561 (ա) is 1 ... U+0587 (և) is 39.
 FIRST = 0x0560
+
+
+# What the reformed spelling writes, and the classical spelling in its place.
+# Dialect.swift has the same list, for fixing these as they are typed.
+REFORMED = [("յու", "իւ"), ("յա", "եա"), ("յո", "եօ"), ("ավ", "աւ"), ("եվ", "եւ"), ("իվ", "իւ"), ("ույ", "ոյ")]
+
+
+def classical_guesses(word):
+    """What a word in the reformed spelling may be in the classical one: աւելի
+    for ավելի, մէջ for մեջ, վրայ for վրա. Western Armenian Wikipedia quotes
+    enough reformed text for such words to look common."""
+    base = word
+    for old, new in REFORMED:
+        base = base.replace(old, new)
+    guesses = {base}
+    # One place at a time too: only the second յու of գոյություն is reformed.
+    for old, new in REFORMED:
+        at = word.find(old)
+        while at >= 0:
+            guesses.add(word[:at] + new + word[at + len(old) :])
+            at = word.find(old, at + 1)
+    if base[-1] in "աո":
+        guesses.add(base + "յ")
+    for old, new in ("եէ", "ոօ"):
+        guesses.update(base[:i] + new + base[i + 1 :] for i, letter in enumerate(base) if letter == old)
+    return guesses - {word}
 
 
 def write_dawg(words, path):
@@ -65,23 +96,41 @@ def write_dawg(words, path):
 
 
 def main():
-    aff, dic, wiki_path, subtitles_path, out_dir = sys.argv[1:]
-    forms = {form for form, _ in expand(aff, dic)}
-    write_dawg(sorted(forms), os.path.join(out_dir, "forms.dawg"))
+    western = "--western" in sys.argv
+    aff, dic, wiki_path, subtitles_path, out_dir = [argument for argument in sys.argv[1:] if argument != "--western"]
+    prefix = "western-" if western else ""
+    # How often a word the dictionary lacks, or such a name, must occur to count
+    # as a word. Western Armenian Wikipedia has a tenth of the text to count in.
+    common, common_name = (8, 4) if western else (60, 15)
+    forms = {form for form, _ in expand(aff, dic, western)}
+    write_dawg(sorted(forms), os.path.join(out_dir, prefix + "forms.dawg"))
 
-    wiki, names = {}, set()
+    counts = {}
     for line in open(wiki_path, encoding="utf-8"):
         word, lower, upper = line.rstrip("\n").split("\t")
-        lower, upper = int(lower), int(upper)
+        counts[word] = (int(lower), int(upper))
+
+    def is_reformed(word):
+        """True if the dictionary has the word's classical spelling and the text
+        uses that one more. The keyboard should fix such a word, not offer it."""
+        return word not in forms and any(
+            guess in forms and sum(counts.get(guess, ())) > sum(counts[word]) for guess in classical_guesses(word)
+        )
+
+    wiki, names = {}, set()
+    for word, (lower, upper) in counts.items():
+        if western and is_reformed(word):
+            continue
         wiki[word] = lower + upper
         if upper > 4 * lower:
             names.add(word)
     subtitles = {}
     for line in open(subtitles_path, encoding="utf-8"):
         word, _, count = line.strip().rpartition(" ")
-        word = word.lower().translate(str.maketrans("", "", "՛՜՞")).replace("եւ", "և")
+        word = word.lower().translate(str.maketrans("", "", "՛՜՞"))
+        word = word.replace("և", "եւ") if western else word.replace("եւ", "և")
         if ARMENIAN.fullmatch(word):
-            word = "և" if word == "եվ" else word
+            word = "և" if word == "եվ" and not western else word
             subtitles[word] = subtitles.get(word, 0) + int(count)
 
     # Wikipedia is formal and subtitles are spoken, but the subtitle sample is
@@ -91,7 +140,7 @@ def main():
     for word in wiki.keys() | subtitles.keys():
         seen_wiki, seen_subtitles = wiki.get(word, 0), subtitles.get(word, 0)
         # Unknown words must be common to count as words and not typos.
-        if word not in forms and seen_wiki < 60 and not (seen_wiki >= 15 and word in names):
+        if word not in forms and seen_wiki < common and not (seen_wiki >= common_name and word in names):
             continue
         if len(word) == 1 and word not in "աեէըիոօև":
             continue
@@ -102,14 +151,14 @@ def main():
         if score > 0:
             kept.append((word, score, word in names))
     kept.sort()
-    with open(os.path.join(out_dir, "frequencies.txt"), "w", encoding="utf-8") as out:
+    with open(os.path.join(out_dir, prefix + "frequencies.txt"), "w", encoding="utf-8") as out:
         for word, score, name in kept:
             out.write(f"{word[0].upper() + word[1:] if name else word}\t{score}\n")
     listed = {word for word, *_ in kept}
     seen = sorted(word for word in wiki if word not in forms and word not in listed and len(word) > 2)
-    write_dawg(seen, os.path.join(out_dir, "seen.dawg"))
-    print(f"seen.dawg: {len(seen)} words")
-    print(f"frequencies.txt: {len(kept)} words, {sum(n for *_, n in kept)} names")
+    write_dawg(seen, os.path.join(out_dir, prefix + "seen.dawg"))
+    print(f"{prefix}seen.dawg: {len(seen)} words")
+    print(f"{prefix}frequencies.txt: {len(kept)} words, {sum(n for *_, n in kept)} names")
 
 
 main()

@@ -32,8 +32,9 @@ def _load_rules(path):
     return prefixes, suffixes
 
 
-def expand(aff_path, dic_path):
-    """Yield (form, is_capitalised). Forms may repeat."""
+def expand(aff_path, dic_path, western=False):
+    """Yield (form, is_capitalised). Forms may repeat. The Western dictionary is
+    in the classical spelling, where եւ stays two letters."""
     prefixes, suffixes = _load_rules(aff_path)
 
     def forms(stem, flags, depth):
@@ -59,6 +60,7 @@ def expand(aff_path, dic_path):
                 continue
             capitalised = stem[0] != stem[0].lower()
             for form in forms(stem, flags, 2):
-                form = form.lower().translate(MARKS).replace("եւ", "և")
+                form = form.lower().translate(MARKS)
+                form = form.replace("և", "եւ") if western else form.replace("եւ", "և")
                 if ARMENIAN.fullmatch(form):
                     yield form, capitalised
