@@ -33,8 +33,10 @@ by the account's owner, signed in to Xcode on a Mac that has this folder.
 5. Fill in the store page with the text and screenshots below, attach the build,
    and choose **Add for Review**.
 
-For a later version, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the
-project's build settings and repeat steps 3 to 5.
+The first release is version 1.0.0, build 1. If an upload is refused or replaced
+before the release, raise `CURRENT_PROJECT_VERSION` alone: the store takes each
+build number once. For a later version, raise `MARKETING_VERSION` and
+`CURRENT_PROJECT_VERSION` in the project's build settings and repeat steps 3 to 5.
 
 ## Store page
 
@@ -50,7 +52,7 @@ project's build settings and repeat steps 3 to 5.
 | Marketing URL | `https://github.com/NareSakhoyan/armenian-keyboard` |
 | App Privacy | Data Not Collected |
 | Keywords | `հայերեն,ստեղնաշար,հայկական,hayeren,armenia,autocorrect,phonetic,typing,abg` |
-| Screenshots | The five pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size). The app now runs on iPad too, so the store also asks for 13-inch iPad pictures (2064 × 2752), which are not made yet |
+| Screenshots | iPhone: the six pictures in `docs/app-store/`, in their numbered order (1206 × 2622, the required iPhone size). iPad: the five in `docs/app-store/ipad/` (2064 × 2752, the required 13-inch size) |
 | Copyright | `2026 armkeyboard and contributors`, as in `LICENSE` |
 | Content Rights | Yes, it contains third-party content (the word lists), and you have the rights: their open licenses are credited in the app |
 | App Review contact | The name, email and phone number (with `+` and the country code) of whoever answers Apple's questions |
@@ -121,9 +123,11 @@ they are about 1,600 of the 4,000 characters allowed.
 ## Remaking the pictures
 
 - Icon: `swift scripts/make-app-icon.swift ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
-- Screenshots: run the app on the iPhone 17 simulator, which has the required
-  size, and save the screen with `xcrun simctl io booted screenshot`. Convert to
-  JPEG, because the store refuses pictures with transparency.
+- Screenshots: run the app on the iPhone 17 simulator and on the iPad Pro 13-inch
+  one, which have the required sizes, and save the screen with
+  `xcrun simctl io booted screenshot`. `xcrun simctl status_bar booted override
+  --time 9:41` tidies the status bar first. Convert to JPEG, because the store
+  refuses pictures with transparency.
 
 ## What was checked, and what was not
 
@@ -135,8 +139,12 @@ space, the settings and the typewriter layout, and writing a word by sliding ove
 its letters (the line behind the finger, the other guesses in the bar, Delete
 taking the word back, the switch that turns it off). Western Armenian: choosing
 it in the settings, the եւ key, a reformed spelling put right on Space, classical
-suggestions, sliding over the եւ key, and going back to Eastern. On an iPad (A16): the larger keys,
-the key that hides the keyboard, and both ways of holding the iPad. The release
+suggestions, sliding over the եւ key, and going back to Eastern, on the phonetic
+and the typewriter layout. On an iPad (A16): the larger keys,
+the key that hides the keyboard, and both ways of holding the iPad. On an iPad Pro
+13-inch: typing, autocorrect, suggestions, dark mode and Western Armenian with
+the iPad upright, and the settings both ways. Upright, the settings make the
+keyboard a little taller so that every row shows. The release
 version builds and archives for real iPhones and iPads. The keyboard keeps its
 settings in `UserDefaults`, an API Apple wants a reason for, so the app and the
 keyboard each carry a privacy manifest (`PrivacyInfo.xcprivacy`) that gives reason
@@ -148,8 +156,7 @@ ones, and no more than before after switching back to Eastern.
 
 Not checked: a real phone, the signed upload, and where the **Open Settings**
 button lands on a real phone. In the simulator it opens the main Settings page, so
-the app also names the long way round. Also not checked: the folding iPhone Duo, Western Armenian on the iPad and on the
-typewriter layout, and sliding with a real finger. The simulator draws straight lines from key to key;
+the app also names the long way round. Also not checked: the folding iPhone Duo, and sliding with a real finger. The simulator draws straight lines from key to key;
 a thumb does not.
 From April 2027 Apple asks for iPhone Duo screenshots from apps built with the
 iOS 27.1 SDK or later, which this Xcode uses.
