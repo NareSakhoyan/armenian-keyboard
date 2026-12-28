@@ -1,16 +1,25 @@
-# ԱԲԳ: Armenian Keyboard for Mac
+# ԱԲԳ: Armenian Keyboard for Mac, iPhone and iPad
 
-An open source Armenian keyboard for macOS, with suggestions and autocorrect. It
-uses the Eastern Armenian phonetic layout from Windows and Linux, where every
-letter has its own key.
+An open source Armenian keyboard with suggestions and autocorrect, for macOS and
+for iPhone and iPad. Every letter has its own key, as in the Armenian phonetic
+layout of Windows and Linux, and it writes Eastern or Western Armenian. The two
+keyboards share one dictionary and one set of typing rules, and neither connects
+to the internet.
 
-![Keyboard layout](docs/layout.png)
+| | |
+|---|---|
+| **Mac** | [Install the download](#install-on-a-mac) from the latest release. Needs macOS 13 or later. |
+| **iPhone and iPad** | [The app](#iphone-and-ipad) is not on the App Store yet; until then it runs from Xcode. Needs iOS 16 or later. |
 
-## Install
+![The Mac keyboard's layout](docs/layout.png)
+
+## Install on a Mac
 
 Needs macOS 13 or later, on Apple or Intel Macs.
 
-1. Download the zip from the latest release and open it.
+1. Download the zip from the
+   [latest release](https://github.com/NareSakhoyan/armenian-keyboard/releases/latest)
+   and open it.
 2. Open **Armenian Keyboard** and click **Install**. It installs for your account
    only and asks for no password.
 3. Pick **ԱԲԳ** from the keyboard menu in the menu bar.
@@ -35,8 +44,11 @@ open the downloaded app again and click **Remove**.
   **Forget Learned Phrases…** erases what was learned.
 - Removing the keyboard leaves that folder in place. Delete it to remove your
   words and phrases too.
+- The iPhone keyboard keeps what it learns inside the keyboard on the device and
+  does not ask for Full Access. [docs/PRIVACY.md](docs/PRIVACY.md) is the privacy
+  policy for both.
 
-## Typing
+## Typing on a Mac
 
 | To type | Press |
 |---|---|
@@ -56,6 +68,9 @@ Linux layout. ր is far more common than ռ, so if you would rather have it on R
 pick **ր on the R Key, ռ on 8** from the ԱԲԳ menu.
 
 ## Suggestions and corrections
+
+These are the Mac's keys. On the [iPhone and iPad](#iphone-and-ipad) the same
+suggestions show in a bar above the keys.
 
 - The rest of the word appears in grey after the cursor. **Tab** takes it.
 - Suggestions take the previous two words into account: մեծ նշ… offers նշանակություն.
@@ -115,7 +130,7 @@ plain layouts and for a fixed list of Apple's own smart keyboards. Pick
 
 macOS switches smart keyboards off in password fields, so ԱԲԳ can't type there.
 
-## iPhone
+## iPhone and iPad
 
 The `ios` folder holds an app for iPhone and iPad with the same keyboard. It uses
 the word data and typing rules of the Mac keyboard, shows suggestions in a bar
@@ -150,7 +165,7 @@ both keyboards.
 
 - `Sources/KeyboardCore`: layout, dictionary and typing rules, with no user interface
 - `Sources/InputMethod`: the InputMethodKit layer, popup and menu
-- `ios`: the iPhone app and its keyboard extension
+- `ios`: the iPhone and iPad app and its keyboard extension
 - `Sources/AccuracyCheck`: measures autocorrect on a text file
 - `tools`: builds the word data. See [Resources/SOURCES.md](Resources/SOURCES.md).
 - `scripts/test.sh`: runs the tests
