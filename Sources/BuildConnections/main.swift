@@ -3,12 +3,12 @@
 // tools/collect_sentences.py makes the input. WordConnections reads the output.
 //
 // Western Armenian has a sixteenth of the text, so it keeps rarer sequences:
-//   swift run -c release BuildConnections sentences.bin western-connections.bin 3 4 western-frequencies.txt
+//   swift run -c release BuildConnections sentences.bin western-connections.bin 3 4 western-frequencies.bin
 import Foundation
 @testable import KeyboardCore
 
 let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources")
-let listName = CommandLine.arguments.count > 5 ? CommandLine.arguments[5] : "frequencies.txt"
+let listName = CommandLine.arguments.count > 5 ? CommandLine.arguments[5] : "frequencies.bin"
 let list = WordList(contentsOf: resources.appendingPathComponent(listName))!
 let start = UInt64(list.count), unknown = UInt64(list.count + 1)
 func option(_ index: Int, _ fallback: Int) -> Int { CommandLine.arguments.count > index ? Int(CommandLine.arguments[index])! : fallback }

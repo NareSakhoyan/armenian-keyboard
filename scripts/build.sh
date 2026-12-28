@@ -13,8 +13,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release "${archs[@]}" --show-bin-path)/ArmenianKeyboard" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 cp -R Resources/MenuIcon.pdf Resources/en.lproj Resources/informal.txt Resources/forms.dawg Resources/seen.dawg \
-    Resources/frequencies.txt Resources/connections.bin Resources/western-forms.dawg Resources/western-seen.dawg \
-    Resources/western-frequencies.txt Resources/western-connections.bin Resources/SOURCES.md LICENSE \
+    Resources/frequencies.bin Resources/connections.bin Resources/western-forms.dawg Resources/western-seen.dawg \
+    Resources/western-frequencies.bin Resources/western-connections.bin Resources/SOURCES.md LICENSE \
     "$app/Contents/Resources/"
 if [ -n "${SIGN_IDENTITY:-}" ]; then
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"

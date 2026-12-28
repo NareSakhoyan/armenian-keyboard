@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Turn a Wikipedia dump into word numbers, to learn which words go together.
 
-    curl -s DUMP_URL | python3 tools/collect_sentences.py frequencies.txt sentences.bin heldout.txt [--western]
+    curl -s DUMP_URL | python3 tools/collect_sentences.py frequencies.bin sentences.bin heldout.txt [--western]
 
-Writes little-endian UInt32s. A word is its line number in frequencies.txt,
+Writes little-endian UInt32s. A word is its place in frequencies.bin,
 counting from 0. With N words, N starts a sentence and N + 1 is any other word.
 Repeated sentences are skipped, because thousands of articles share templates.
 Every 25th article is left out and saved as text for accuracy tests.
@@ -21,12 +21,28 @@ numbers = {}
 western = False
 
 
+def read_words(path):
+    """The words of frequencies.bin in order. tools/build_lexicon.py describes the file."""
+    with open(path, "rb") as file:
+        data = file.read()
+    if data[:8] != b"HYFREQ1\0":
+        raise ValueError(f"{path} is not a frequencies.bin")
+    words, word, position = [], "", 16
+    for _ in range(int.from_bytes(data[8:12], "little")):
+        header = int.from_bytes(data[position:position + 3], "little")
+        shared, new = header & 31, header >> 5 & 31
+        position += 3
+        word = word[:shared] + "".join(chr(code + 0x0560) for code in data[position:position + new])
+        position += new
+        words.append(word)
+    return words
+
+
 def load_words(path, is_western):
     global western
     western = is_western
-    with open(path, encoding="utf-8") as file:
-        for number, line in enumerate(file):
-            numbers[line.split("\t")[0].lower()] = number
+    for number, word in enumerate(read_words(path)):
+        numbers[word] = number
 
 
 def read_article(raw):

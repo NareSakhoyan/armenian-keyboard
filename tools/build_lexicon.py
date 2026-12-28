@@ -9,7 +9,7 @@ and so on. Its everyday words come from tools/count_treebank.py, as there are
 no subtitles in Western Armenian.
 
 forms.dawg       every form the spelling dictionary accepts (yes/no lookups)
-frequencies.txt  common words and how often they occur (ranking and completion)
+frequencies.bin  common words and how often they occur (ranking and completion)
 seen.dawg        rare words that the dictionary lacks but real text contains, so
                  the keyboard is more careful about correcting them
 
@@ -95,6 +95,33 @@ def write_dawg(words, path):
     print(f"{path}: {len(edges)} edges")
 
 
+def write_frequencies(kept, path):
+    """Sorted (word, score, is a name) entries, packed. All numbers are little-endian.
+
+    "HYFREQ1" and a zero byte, the number of words and the number of letters as
+    UInt32s, then each word as a three-byte number and its new letters, a byte
+    each. Sorted words mostly repeat the start of the word before, so only the
+    rest is stored:
+
+    bits 0-4 letters shared with the word before, bits 5-9 new letters that
+    follow, bit 10 the word is a name, bits 11-23 its score.
+    """
+    out = bytearray(b"HYFREQ1\0" + struct.pack("<II", len(kept), sum(len(word) for word, *_ in kept)))
+    before = ""
+    for word, score, name in kept:
+        shared = 0
+        while shared < min(len(before), len(word), 31) and before[shared] == word[shared]:
+            shared += 1
+        new = len(word) - shared
+        if not (word and new < 32 and score < 8192):
+            raise ValueError(f"{word} does not fit the format")
+        out += (shared | new << 5 | bool(name) << 10 | score << 11).to_bytes(3, "little")
+        out += bytes(ord(letter) - FIRST for letter in word[shared:])
+        before = word
+    with open(path, "wb") as file:
+        file.write(out)
+
+
 def main():
     western = "--western" in sys.argv
     aff, dic, wiki_path, subtitles_path, out_dir = [argument for argument in sys.argv[1:] if argument != "--western"]
@@ -151,14 +178,13 @@ def main():
         if score > 0:
             kept.append((word, score, word in names))
     kept.sort()
-    with open(os.path.join(out_dir, prefix + "frequencies.txt"), "w", encoding="utf-8") as out:
-        for word, score, name in kept:
-            out.write(f"{word[0].upper() + word[1:] if name else word}\t{score}\n")
+    write_frequencies(kept, os.path.join(out_dir, prefix + "frequencies.bin"))
     listed = {word for word, *_ in kept}
     seen = sorted(word for word in wiki if word not in forms and word not in listed and len(word) > 2)
     write_dawg(seen, os.path.join(out_dir, prefix + "seen.dawg"))
     print(f"{prefix}seen.dawg: {len(seen)} words")
-    print(f"{prefix}frequencies.txt: {len(kept)} words, {sum(n for *_, n in kept)} names")
+    print(f"{prefix}frequencies.bin: {len(kept)} words, {sum(n for *_, n in kept)} names")
 
 
-main()
+if __name__ == "__main__":
+    main()

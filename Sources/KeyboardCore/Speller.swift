@@ -76,7 +76,7 @@ public final class Speller {
         guard
             let forms = WordForms(contentsOf: file("forms.dawg")),
             let seen = WordForms(contentsOf: file("seen.dawg")),
-            let list = WordList(contentsOf: file("frequencies.txt")),
+            let list = WordList(contentsOf: file("frequencies.bin")),
             // Only Eastern Armenian has a list of slang so far.
             let informal = dialect == .eastern ? InformalWords(contentsOf: file("informal.txt")) : InformalWords()
         else { return nil }

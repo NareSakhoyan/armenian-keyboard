@@ -1,7 +1,10 @@
 import Foundation
 
-/// Common words with how often they occur, from frequencies.txt.
+/// Common words with how often they occur, from frequencies.bin.
 /// Kept sorted, so all words with the same prefix sit next to each other.
+///
+/// Sorted words mostly repeat the start of the word before, so the file stores
+/// only what is new in each. The format is described in tools/build_lexicon.py.
 public final class WordList {
     struct Entry {
         var codes: ArraySlice<UInt8>
@@ -11,49 +14,60 @@ public final class WordList {
     }
 
     private var letters: [UInt8] = []
-    private var starts: [Int] = [0]
-    private var scores: [Int] = []
-    private var names: [Bool] = []
+    private var starts: [UInt32] = [0]
+    /// The score, with the top bit set for a name.
+    private var scores: [UInt16] = []
+    private static let nameBit: UInt16 = 0x8000
 
     var count: Int { scores.count }
     private(set) var highestScore = 0
 
     public init?(contentsOf url: URL) {
-        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
-        var unit = text.utf8.makeIterator()
-        var score = 0, inScore = false, isName = false
-        while let byte = unit.next() {
-            switch byte {
-            case 0xD4...0xD6: // first byte of an Armenian letter
-                guard let second = unit.next() else { return nil }
-                let scalar = (Int(byte) & 0x1F) << 6 | (Int(second) & 0x3F)
-                if scalar < 0x0561 { isName = true }
-                letters.append(UInt8(truncatingIfNeeded: scalar < 0x0561 ? scalar - 0x0530 : scalar - 0x0560))
-            case UInt8(ascii: "\t"):
-                inScore = true
-            case UInt8(ascii: "0")...UInt8(ascii: "9") where inScore:
-                score = score * 10 + Int(byte - UInt8(ascii: "0"))
-            case UInt8(ascii: "\n"):
-                starts.append(letters.count)
-                scores.append(score)
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count >= 16,
+              data.prefix(8) == Data("HYFREQ1\0".utf8) else { return nil }
+        let isWhole = data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> Bool in
+            let wordCount = Int(UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: 8, as: UInt32.self)))
+            let letterCount = Int(UInt32(littleEndian: bytes.loadUnaligned(fromByteOffset: 12, as: UInt32.self)))
+            // A word takes three bytes or more and has 62 letters at most, so a
+            // damaged count can't ask for more memory than the file could fill.
+            guard wordCount <= (bytes.count - 16) / 3, letterCount <= 62 * wordCount else { return false }
+            letters.reserveCapacity(letterCount)
+            starts.reserveCapacity(wordCount + 1)
+            scores.reserveCapacity(wordCount)
+            var position = 16, length = 0
+            for _ in 0..<wordCount {
+                guard position + 3 <= bytes.count else { return false }
+                let header = Int(bytes[position]) | Int(bytes[position + 1]) << 8 | Int(bytes[position + 2]) << 16
+                let shared = header & 0x1F, new = header >> 5 & 0x1F, score = header >> 11
+                position += 3
+                guard shared <= length, shared + new > 0, position + new <= bytes.count else { return false }
+                let before = letters.count - length
+                for offset in 0..<shared { letters.append(letters[before + offset]) }
+                for code in bytes[position..<position + new] {
+                    guard (1...39).contains(code) else { return false }
+                    letters.append(code)
+                }
+                position += new
+                length = shared + new
+                starts.append(UInt32(letters.count))
+                scores.append(UInt16(score) | (header >> 10 & 1 == 1 ? Self.nameBit : 0))
                 highestScore = max(highestScore, score)
-                names.append(isName)
-                score = 0; inScore = false; isName = false
-            default:
-                return nil
             }
+            return position == bytes.count && letters.count == letterCount
         }
+        guard isWhole else { return nil }
     }
 
     subscript(index: Int) -> Entry {
-        Entry(codes: codes(at: index), score: scores[index], isName: names[index])
+        let score = scores[index]
+        return Entry(codes: codes(at: index), score: Int(score & ~Self.nameBit), isName: score & Self.nameBit != 0)
     }
 
-    func codes(at index: Int) -> ArraySlice<UInt8> { letters[starts[index]..<starts[index + 1]] }
+    func codes(at index: Int) -> ArraySlice<UInt8> { letters[Int(starts[index])..<Int(starts[index + 1])] }
 
-    func length(at index: Int) -> Int { starts[index + 1] - starts[index] }
+    func length(at index: Int) -> Int { Int(starts[index + 1] - starts[index]) }
 
-    func letter(at index: Int, depth: Int) -> UInt8 { letters[starts[index] + depth] }
+    func letter(at index: Int, depth: Int) -> UInt8 { letters[Int(starts[index]) + depth] }
 
     func index(of word: [UInt8]) -> Int? {
         let range = indices(withPrefix: word)
