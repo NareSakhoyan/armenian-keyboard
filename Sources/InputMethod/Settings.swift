@@ -44,7 +44,13 @@ enum Settings {
         set { defaults.set(newValue, forKey: "ReOnR") }
     }
 
-    static var layout: KeyLayout { reOnR ? .reOnR : .easternPhonetic }
+    /// Eastern Armenian, or Western Armenian in the classical spelling.
+    static var dialect: Dialect {
+        get { defaults.string(forKey: "Dialect").flatMap(Dialect.init) ?? .eastern }
+        set { defaults.set(newValue.rawValue, forKey: "Dialect") }
+    }
+
+    static var layout: KeyLayout { (reOnR ? KeyLayout.reOnR : .easternPhonetic).speaking(dialect) }
 
     /// For fixing grey text that is misplaced in some app. Off unless set with:
     /// defaults write io.github.armkeyboard.inputmethod.ArmenianKeyboard LogsPlacement -bool YES

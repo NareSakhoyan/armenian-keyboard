@@ -9,26 +9,39 @@ public final class WordStore {
     private(set) var speller: Speller?
 
     private var loadedVersion: Date?
-    private let personalFile: URL, phrasesFile: URL
+    private let folder: URL
     private var phraseSave: DispatchWorkItem?
+
+    /// Each dialect keeps what it learned in files of its own, so words taught
+    /// in one are not offered in the other.
+    private var dialect: Dialect { speller?.dialect ?? Settings.dialect }
+    private var personalFile: URL { folder.appendingPathComponent(dialect.filePrefix + "words.txt") }
+    private var phrasesFile: URL { folder.appendingPathComponent(dialect.filePrefix + "phrases.txt") }
 
     init(folder: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Armenian Keyboard")) {
-        personalFile = folder.appendingPathComponent("words.txt")
-        phrasesFile = folder.appendingPathComponent("phrases.txt")
+        self.folder = folder
     }
 
-    public func load(from bundle: Bundle = .main) {
+    /// Loads the words of the dialect chosen in the settings. `done` runs on the
+    /// main thread once they are the ones in use.
+    public func load(from bundle: Bundle = .main, then done: (() -> Void)? = nil) {
+        let dialect = Settings.dialect
         DispatchQueue.global(qos: .userInitiated).async {
-            guard let folder = bundle.resourceURL, let speller = Speller(resources: folder) else {
+            guard let folder = bundle.resourceURL, let speller = Speller(resources: folder, dialect: dialect) else {
                 return NSLog("Armenian Keyboard: word files are missing or damaged; suggestions are off")
             }
-            DispatchQueue.main.async { self.use(speller) }
+            DispatchQueue.main.async {
+                self.use(speller)
+                done?()
+            }
         }
     }
 
     func use(_ speller: Speller) {
+        saveNow() // what the words before these learned, into their own file
         self.speller = speller
+        loadedVersion = nil
         speller.use(Settings.layout)
         speller.phrases = PhraseMemory(text: (try? String(contentsOf: phrasesFile, encoding: .utf8)) ?? "")
         refreshPersonalWords()
@@ -59,7 +72,10 @@ public final class WordStore {
         phraseSave?.cancel()
         phraseSave = nil
         speller?.phrases = PhraseMemory()
-        try? FileManager.default.removeItem(at: phrasesFile)
+        // Both dialects', so that nothing learned is left behind.
+        for dialect in Dialect.allCases {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(dialect.filePrefix + "phrases.txt"))
+        }
     }
 
     private func savePhrases() {

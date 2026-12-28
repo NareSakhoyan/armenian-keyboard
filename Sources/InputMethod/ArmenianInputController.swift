@@ -216,6 +216,7 @@ public final class ArmenianInputController: IMKInputController {
         add("Show Keyboard Layout", #selector(showLayout(_:)))
         add("Digit Lock (double-tap Option)", #selector(toggleDigitLock(_:)), on: Self.digitLock)
         add("ր on the R Key, ռ on 8", #selector(toggleReOnR(_:)), on: Settings.reOnR)
+        add("Western Armenian (Classical Spelling)", #selector(toggleWestern(_:)), on: Settings.dialect == .western)
         menu.addItem(.separator())
         if let app = client()?.bundleIdentifier() {
             let name = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
@@ -240,6 +241,18 @@ public final class ArmenianInputController: IMKInputController {
         session.layout = Settings.layout
         WordStore.shared.speller?.use(Settings.layout)
         LayoutWindow.shared.refresh()
+    }
+
+    /// Western Armenian has its own words and writes եւ where Eastern has և.
+    @objc func toggleWestern(_ sender: Any?) {
+        Settings.dialect = Settings.dialect == .western ? .eastern : .western
+        session.caretMoved()
+        session.layout = Settings.layout
+        LayoutWindow.shared.refresh()
+        hideSuggestions()
+        // The other words take a moment to load. Other apps' sessions get them
+        // when they next become active.
+        WordStore.shared.load { [weak self] in self?.session.speller = WordStore.shared.speller }
     }
 
     @objc private func toggleSuggestions(_ sender: Any?) {

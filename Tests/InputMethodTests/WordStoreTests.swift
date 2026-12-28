@@ -25,4 +25,21 @@ import Testing
         #expect(next.speller!.phrases.isEmpty)
         #expect(FileManager.default.fileExists(atPath: file.path) == false)
     }
+
+    @Test func eachDialectKeepsWhatItLearnedApart() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources")
+
+        let store = WordStore(folder: folder)
+        store.use(Speller(resources: resources, dialect: .western)!)
+        store.speller!.phrases = PhraseMemory(text: "բարեւ\tձեզ\t3\n")
+        store.phrasesChanged(saveAfter: 60)
+        // Going over to the other dialect saves what this one learned.
+        store.use(Speller(resources: resources)!)
+        let western = try String(contentsOf: folder.appendingPathComponent("western-phrases.txt"), encoding: .utf8)
+        #expect(western.hasSuffix("\nբարեւ\tձեզ\t3\n"))
+        #expect(store.speller!.phrases.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("phrases.txt").path) == false)
+    }
 }
