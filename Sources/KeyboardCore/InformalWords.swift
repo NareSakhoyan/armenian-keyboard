@@ -15,6 +15,9 @@ public final class InformalWords {
         "իս", "իդ", "ինս", "ինդ", "իցս", "իցդ", "ովս", "ովդ", "ումս", "ումդ",
     ]
 
+    /// No words at all, for a dialect that has no such list yet.
+    init() { words = [] }
+
     public init?(contentsOf url: URL) {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         let lines = text.split(whereSeparator: \.isNewline).filter { !$0.hasPrefix("#") }

@@ -113,6 +113,18 @@ extension KeyLayout {
         ])
     }()
 
+    /// The same keys for a dialect. The classical spelling has no և, so in Western
+    /// Armenian that key types ե and ւ.
+    public func speaking(_ dialect: Dialect) -> KeyLayout {
+        guard dialect == .western else { return self }
+        var layout = self
+        for (code, key) in keys where key.base == "և" {
+            layout.keys[code]?.base = "եւ"
+            layout.keys[code]?.caps = "ԵՒ"
+        }
+        return layout
+    }
+
     /// `easternPhonetic` with ր on R and ռ on 8, because ր is far more common
     /// (Linux `phonetic-alt`).
     public static let reOnR: KeyLayout = {

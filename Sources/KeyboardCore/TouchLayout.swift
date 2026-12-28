@@ -22,6 +22,15 @@ public struct TouchLayout: Sendable {
         (onLetters ? digit(for: key).map { [$0] } ?? [] : []) + (more[key] ?? [])
     }
 
+    /// The same keys for a dialect. The classical spelling has no և, so in Western
+    /// Armenian that key types ե and ւ.
+    public func speaking(_ dialect: Dialect) -> TouchLayout {
+        guard dialect == .western else { return self }
+        var layout = self
+        layout.letters = letters.map { row in row.map { $0 == "և" ? "եւ" : $0 } }
+        return layout
+    }
+
     /// What a letter key types with Shift.
     public static func text(for key: String, shift: Shift) -> String {
         switch shift {
@@ -105,9 +114,9 @@ public struct TouchLayout: Sendable {
             // Rows fill the width, except the last, which sits between Shift and Delete.
             let side = y == letters.count - 1 ? (widest - Double(row.count)) / 2 : 0
             let unit = width / (Double(row.count) + 2 * side)
-            for (x, key) in row.enumerated() where key.count == 1 {
+            for (x, key) in row.enumerated() {
                 let middle = SwipePoint(x: (side + Double(x) + 0.5) * unit, y: (Double(y) + 0.5) * rowHeight)
-                keys.append(SwipeKey(letter: Character(key), middle: middle))
+                if let key = SwipeKey(writing: key, middle: middle) { keys.append(key) }
             }
         }
         return keys

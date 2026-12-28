@@ -23,6 +23,14 @@ public struct SwipeKey: Sendable {
         self.letter = letter
         self.middle = middle
     }
+
+    /// The key that writes `text`, if a word can be drawn over it: a letter, or
+    /// Western Armenian's «եւ», which stands here as և, the two written as one.
+    public init?(writing text: String, middle: SwipePoint) {
+        guard let letter = text.lowercased() == "եւ" ? "և" : text.count == 1 ? text.first : nil,
+              ArmenianText.isLetter(letter) else { return nil }
+        self.init(letter: letter, middle: middle)
+    }
 }
 
 /// The line a finger drew over the keys, or the line a word would draw.

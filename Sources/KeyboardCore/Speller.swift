@@ -52,32 +52,37 @@ public final class Speller {
     private var typos: TypoModel
     private let connections: WordConnections?
     private var personal: Set<String> = []
+    /// Whose words these are. The spelling rules differ.
+    public let dialect: Dialect
 
     public init(forms: WordForms, seen: WordForms, list: WordList, informal: InformalWords,
-                connections: WordConnections? = nil, layout: KeyLayout = .easternPhonetic) {
+                connections: WordConnections? = nil, layout: KeyLayout = .easternPhonetic, dialect: Dialect = .eastern) {
         self.forms = forms
         self.seen = seen
         self.list = list
         self.informal = informal
         self.connections = connections
-        typos = TypoModel(layout: layout)
+        self.dialect = dialect
+        typos = TypoModel(layout: layout, dialect: dialect)
     }
 
     /// Tells the speller which keys touch, so it can guess slips of the finger.
-    public func use(_ layout: KeyLayout) { typos = TypoModel(layout: layout) }
-    public func use(_ layout: TouchLayout) { typos = TypoModel(neighbours: layout.neighbouringLetters()) }
+    public func use(_ layout: KeyLayout) { typos = TypoModel(layout: layout, dialect: dialect) }
+    public func use(_ layout: TouchLayout) { typos = TypoModel(neighbours: layout.neighbouringLetters(), dialect: dialect) }
 
-    /// Loads the word files from a folder.
-    public convenience init?(resources: URL) {
+    /// Loads a dialect's word files from a folder.
+    public convenience init?(resources: URL, dialect: Dialect = .eastern) {
+        func file(_ name: String) -> URL { resources.appendingPathComponent(dialect.filePrefix + name) }
         guard
-            let forms = WordForms(contentsOf: resources.appendingPathComponent("forms.dawg")),
-            let seen = WordForms(contentsOf: resources.appendingPathComponent("seen.dawg")),
-            let list = WordList(contentsOf: resources.appendingPathComponent("frequencies.txt")),
-            let informal = InformalWords(contentsOf: resources.appendingPathComponent("informal.txt"))
+            let forms = WordForms(contentsOf: file("forms.dawg")),
+            let seen = WordForms(contentsOf: file("seen.dawg")),
+            let list = WordList(contentsOf: file("frequencies.txt")),
+            // Only Eastern Armenian has a list of slang so far.
+            let informal = dialect == .eastern ? InformalWords(contentsOf: file("informal.txt")) : InformalWords()
         else { return nil }
         // Suggestions still work without the connections, only less cleverly.
-        let connections = WordConnections(contentsOf: resources.appendingPathComponent("connections.bin"), wordCount: list.count)
-        self.init(forms: forms, seen: seen, list: list, informal: informal, connections: connections)
+        let connections = WordConnections(contentsOf: file("connections.bin"), wordCount: list.count)
+        self.init(forms: forms, seen: seen, list: list, informal: informal, connections: connections, dialect: dialect)
     }
 
     public func setPersonalWords(_ words: Set<String>) { personal = Set(words.map { $0.lowercased() }) }
@@ -86,8 +91,15 @@ public final class Speller {
 
     func isKnown(_ word: String) -> Bool {
         let lowercased = word.lowercased()
-        if personal.contains(lowercased) || word == "Եվ" || word == "ԵՎ" { return true }
-        if lowercased == "եվ" || lowercased == "եւ" { return false }
+        if personal.contains(lowercased) { return true }
+        switch dialect {
+        case .eastern:
+            if word == "Եվ" || word == "ԵՎ" { return true }
+            if lowercased == "եվ" || lowercased == "եւ" { return false }
+        case .western:
+            // The classical spelling has no և: it writes ե and ւ.
+            if lowercased.contains("և") { return false }
+        }
         guard let codes = ArmenianText.encode(word) else { return false }
         return forms.contains(codes) || list.index(of: codes) != nil || informal.contains(lowercased)
     }
@@ -219,31 +231,52 @@ public final class Speller {
             // The finger was beside the letters: take the nearest.
             return onKeys.min { middles[$0]!.distance(to: point) < middles[$1]!.distance(to: point) }.map { [UInt8($0)] } ?? []
         }
-        let ends = Set(letters(near: end))
+        let starts = letters(near: start), ends = Set(letters(near: end))
         let shape = SwipeTrace.spread(line, count: tuning.swipeShapePoints)
         let expected = expectation(in: context)
 
+        // Western Armenian's «եւ» key stands here as և. A word with those two
+        // letters may be drawn over that key, or over ե and ւ in turn.
+        let pair = ArmenianText.encode("եւ")!, joined = ArmenianText.encode("և")![0]
+        let hasJoinedKey = dialect == .western && middles[Int(joined)] != nil
+        let firsts: [[UInt8]] = starts.compactMap { first in
+            guard hasJoinedKey, first == joined else { return [first] }
+            return starts.contains(pair[0]) ? nil : pair // ե finds those words too
+        }
+
+        /// Whether the finger started on the first of these keys, ended on the
+        /// last, and came near each of the others in turn on the way.
+        func passes(_ codes: some BidirectionalCollection<UInt8>) -> Bool {
+            guard codes.count >= 2, let first = codes.first, let last = codes.last,
+                  starts.contains(first), ends.contains(last) else { return false }
+            var moment = 0
+            for code in codes.dropFirst().dropLast() {
+                guard let next = near[Int(code)].first(where: { $0 >= moment }) else { return false }
+                moment = next
+            }
+            return true
+        }
+        /// How far the finger ran from the line these keys would draw, in key widths.
+        func gap(to codes: some Collection<UInt8>) -> Double {
+            var stops: [SwipePoint] = []
+            for code in codes {
+                if let middle = middles[Int(code)], middle != stops.last { stops.append(middle) }
+            }
+            return SwipeTrace.gap(shape, SwipeTrace.spread(stops, count: shape.count)) / width
+        }
+
         var best: [(index: Int, total: Double)] = []
-        for first in letters(near: start) {
-            for index in list.indices(withPrefix: [first]) {
+        for prefix in firsts {
+            for index in list.indices(withPrefix: prefix) {
                 let codes = list.codes(at: index)
-                guard codes.count >= 2, let last = codes.last, ends.contains(last) else { continue }
-                // Every letter in turn needs a moment when the finger was near its key.
-                var moment = 0, fits = true
-                for code in codes.dropFirst().dropLast() {
-                    guard let next = near[Int(code)].first(where: { $0 >= moment }) else { fits = false; break }
-                    moment = next
-                }
-                guard fits else { continue }
+                let short = hasJoinedKey ? Self.joining(pair, as: joined, in: codes) : nil
+                let passesLetters = passes(codes), passesKey = short.map(passes) ?? false
+                guard passesLetters || passesKey else { continue }
                 let plain = list[index].score
                 let score = Double(expected?.score(of: index, plain: plain) ?? plain)
                 // Even a perfect line could not lift this word into the list.
                 if best.count >= limit, score <= best[best.count - 1].total { continue }
-                var stops: [SwipePoint] = []
-                for code in codes {
-                    if let middle = middles[Int(code)], middle != stops.last { stops.append(middle) }
-                }
-                let gap = SwipeTrace.gap(shape, SwipeTrace.spread(stops, count: shape.count)) / width
+                let gap = min(passesLetters ? gap(to: codes) : .infinity, passesKey ? gap(to: short!) : .infinity)
                 let total = score - tuning.swipePenalty * gap
                 guard best.count < limit || total > best[best.count - 1].total else { continue }
                 best.insert((index, total), at: best.firstIndex { $0.total < total } ?? best.count)
@@ -253,18 +286,39 @@ public final class Speller {
         return best.map { text(list[$0.index], capitalised: false) }
     }
 
+    /// `codes` with each `pair` written as the one letter `joined`, or nil if
+    /// the word has no such pair.
+    private static func joining(_ pair: [UInt8], as joined: UInt8, in codes: ArraySlice<UInt8>) -> [UInt8]? {
+        guard zip(codes, codes.dropFirst()).contains(where: { $0 == pair[0] && $1 == pair[1] }) else { return nil }
+        var short: [UInt8] = [], at = codes.startIndex
+        while at < codes.endIndex {
+            if codes[at] == pair[0], at + 1 < codes.endIndex, codes[at + 1] == pair[1] {
+                short.append(joined)
+                at += 2
+            } else {
+                short.append(codes[at])
+                at += 1
+            }
+        }
+        return short
+    }
+
     // MARK: Corrections
 
     func corrections(for word: String, in context: WordContext = .unknown, limit: Int = 3) -> [Correction] {
-        if word == "եվ" || word == "եւ" { return [Correction(text: "և", isConfident: true)] }
-        if word == "Եւ" { return [Correction(text: "Եվ", isConfident: true)] }
-        guard let typed = ArmenianText.encode(word), typed.count >= 2, let isCapitalised = Self.simpleCase(word) else {
+        if dialect == .eastern {
+            if word == "եվ" || word == "եւ" { return [Correction(text: "և", isConfident: true)] }
+            if word == "Եւ" { return [Correction(text: "Եվ", isConfident: true)] }
+        }
+        guard let typed = ArmenianText.encode(word), let isCapitalised = Self.simpleCase(word),
+              typed.count >= 2 || word.lowercased() == "և" else {
             return []
         }
         if isKnown(word) { return nameCorrection(typed, isCapitalised: isCapitalised) }
-        if let fixed = ligatureCorrection(word) ?? missingSpaceCorrection(word) {
-            return [Correction(text: fixed, isConfident: true)]
-        }
+        let ruled = dialect == .eastern
+            ? ligatureCorrection(word) ?? missingSpaceCorrection(word)
+            : classicalCorrection(word, isCapitalised: isCapitalised)
+        if let fixed = ruled { return [Correction(text: fixed, isConfident: true)] }
 
         var candidates = candidates(for: typed)
         if let expected = expectation(in: context) {
@@ -319,6 +373,13 @@ public final class Speller {
             if isKnown(fixed) { return fixed }
         }
         return nil
+    }
+
+    /// Fixes a word written in the reformed spelling where the classical one is
+    /// expected: ավելի becomes աւելի, and և becomes եւ.
+    private func classicalCorrection(_ word: String, isCapitalised: Bool) -> String? {
+        guard let fixed = Dialect.classicalGuesses(for: word.lowercased()).first(where: isKnown) else { return nil }
+        return isCapitalised ? ArmenianText.capitalized(fixed) : fixed
     }
 
     /// Splits գնումեմ into գնում եմ.

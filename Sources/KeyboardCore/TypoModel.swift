@@ -12,17 +12,16 @@ struct TypoModel {
 
     static let yech = code("ե"), vev = code("վ"), vyun = code("ւ"), vo = code("ո"), ligature = code("և")
 
-    /// Letters that sound alike in Eastern Armenian and are often confused.
-    private static let soundGroups = ["տթդ", "կքգ", "պփբ", "ցծձ", "չճջ", "խղ", "րռ", "եէ", "ոօ", "սզ", "շժ"]
-
     private var costs = [Double](repeating: 1, count: 40 * 40)
 
-    init(layout: KeyLayout) { self.init(neighbours: layout.neighbouringLetters()) }
+    init(layout: KeyLayout, dialect: Dialect = .eastern) {
+        self.init(neighbours: layout.neighbouringLetters(), dialect: dialect)
+    }
 
     /// - Parameter neighbours: pairs of letters whose keys touch, in both directions
-    init(neighbours: [(UInt8, UInt8)]) {
+    init(neighbours: [(UInt8, UInt8)], dialect: Dialect = .eastern) {
         for (a, b) in neighbours { set(a, b, 0.6) }
-        for group in Self.soundGroups {
+        for group in dialect.soundGroups {
             for a in group { for b in group where a != b { set(Self.code(a), Self.code(b), 0.5) } }
         }
         for letter in 0..<40 { costs[letter * 40 + letter] = 0 }

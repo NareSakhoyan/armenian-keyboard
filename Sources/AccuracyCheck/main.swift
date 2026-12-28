@@ -1,11 +1,13 @@
 // Measures suggestions and autocorrect on text that was not used to build the
 // word files:
 //   swift run -c release AccuracyCheck heldout.txt
+// Add --western for text in Western Armenian, measured with its own word files.
 import Foundation
 @testable import KeyboardCore
 
 let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources")
-let speller = Speller(resources: resources)!
+let dialect: Dialect = CommandLine.arguments.contains("--western") ? .western : .eastern
+let speller = Speller(resources: resources, dialect: dialect)!
 // To try other numbers: SHORT_FORM_LEAD=0 turns "a word before its longer forms" off,
 // LONGER_WORD_MARGIN=110 is what the iPhone's suggestion bar uses.
 let settings = ProcessInfo.processInfo.environment
@@ -123,7 +125,7 @@ countChanges(sample(1500) { !speller.isKnown($0) }, "Words missing from the dict
 
 // 2. Misspelled text: how often do we fix it?
 let near = Dictionary(grouping: KeyLayout.easternPhonetic.neighbouringLetters(), by: \.0)
-let sounds = ["տթ", "կք", "պփ", "ցծ", "չճ", "խղ", "րռ", "եէ", "ոօ"]
+let sounds = dialect == .western ? dialect.soundGroups : ["տթ", "կք", "պփ", "ցծ", "չճ", "խղ", "րռ", "եէ", "ոօ"]
 
 /// The slips people make when typing fast: swapped, missed and neighbouring keys.
 func addSlip(_ letters: inout [String]) {
