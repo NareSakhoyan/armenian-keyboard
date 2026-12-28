@@ -77,6 +77,25 @@ pick **ր on the R Key, ռ on 8** from the ԱԲԳ menu.
 The keyboard menu turns suggestions off for one app, turns off corrections or the
 grey text, shows the layout, and opens your personal dictionary. Suggestions start off in terminals.
 
+### Western Armenian
+
+Pick **Western Armenian (Classical Spelling)** from the keyboard menu. The keys
+stay where they are, and the words change:
+
+- Suggestions and corrections use Western Armenian words in the classical
+  spelling: աւելի, հայերէն, գոյութիւն.
+- The և key types եւ, the two letters the classical spelling writes.
+- A word typed in the reformed spelling is put right: ավելի becomes աւելի, and
+  մեջ becomes մէջ.
+- The keyboard allows for the letters Western Armenian sounds alike, such as
+  բ and փ or դ and թ, so փարեւ becomes բարեւ.
+- What it learns from your typing is kept apart from what it learned in
+  Eastern Armenian.
+
+The Western word list comes mostly from Western Armenian Wikipedia, which is far
+smaller than the Eastern one, so it knows fewer everyday words. There is no list
+of Western slang yet, and the keys are not rearranged for Western pronunciation.
+
 Corrections need the app to share the text next to the caret. In apps that don't,
 typing and completion still work.
 
@@ -113,7 +132,8 @@ above the keys, and does not ask for Full Access.
 - Hold the space bar, or slide along it, to move the caret.
 - Slide left from Delete to take out a word for each key the finger passes.
 - Two quick spaces after a word type «։».
-- The ⚙ button beside the suggestions opens the settings: the phonetic or the
+- The ⚙ button beside the suggestions opens the settings: Eastern or
+  [Western Armenian](#western-armenian), the phonetic or the
   typewriter layout, autocorrect, the double space, sliding and key sounds, and a
   button that forgets the words learned from your typing. They are kept inside
   the keyboard, so they need no Full Access either.
@@ -142,7 +162,8 @@ both keyboards.
 
 The code is under the [MIT License](LICENSE).
 
-The word data has its own licenses: the spelling dictionary is the Eastern Armenian
-Hunspell dictionary (MPL 1.1), and word frequencies and connections come from
-Armenian Wikipedia and FrequencyWords (CC BY-SA 4.0). Details are in
+The word data has its own licenses: the spelling dictionaries are the Eastern and
+Western Armenian Hunspell dictionaries (MPL 1.1), and word frequencies and
+connections come from Armenian and Western Armenian Wikipedia, FrequencyWords and
+the Western Armenian ArmTDP treebank (CC BY-SA 4.0). Details are in
 [Resources/SOURCES.md](Resources/SOURCES.md).

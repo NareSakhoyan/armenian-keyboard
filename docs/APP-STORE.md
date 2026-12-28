@@ -76,6 +76,8 @@ says a hobbyist with no plan to earn from the app may not be one.
 > • Three suggestions above the keys finish the word for you, and learn the
 > phrases you use.
 > • Armenian punctuation is one tap away: ։ ՝ ՞ ՜ ՛ « »
+> • Eastern or Western Armenian: the Western setting suggests and corrects in
+> the classical spelling.
 > • Works in every app, in light and dark mode.
 >
 > Private by design: the keyboard never uses the internet and does not ask for
@@ -88,7 +90,7 @@ says a hobbyist with no plan to earn from the app may not be one.
 
 The store has no Armenian language to add, and people in Armenia see the English
 page. Paste this under the English text in the same Description field; together
-they are about 1,400 of the 4,000 characters allowed.
+they are about 1,600 of the 4,000 characters allowed.
 
 > ԱԲԳ-ն հայերեն ստեղնաշար է iPhone-ի համար, որն ուղղում է վրիպակները և գրելիս
 > առաջարկում բառեր։
@@ -99,6 +101,8 @@ they are about 1,400 of the 4,000 characters allowed.
 > • Ստեղների վերևում երեք առաջարկ ավարտում են բառը և սովորում ձեր հաճախ գրած
 > արտահայտությունները։
 > • Հայերեն կետադրությունը մեկ հպումով՝ ։ ՝ ՞ ՜ ՛ « »
+> • Արևելահայերեն կամ արևմտահայերեն. արևմտահայերենի առաջարկներն ու ուղղումները
+> դասական ուղղագրությամբ են։
 > • Աշխատում է բոլոր ծրագրերում՝ բաց և մուգ ռեժիմներում։
 >
 > Գաղտնիությունը՝ ի սկզբանե. ստեղնաշարը երբեք ինտերնետ չի օգտագործում և Full Access
@@ -129,7 +133,9 @@ signs, the top row gives the digits), the space-bar caret, Delete slid left taki
 a word, forgetting the learned words from the settings, the double
 space, the settings and the typewriter layout, and writing a word by sliding over
 its letters (the line behind the finger, the other guesses in the bar, Delete
-taking the word back, the switch that turns it off). On an iPad (A16): the larger keys,
+taking the word back, the switch that turns it off). Western Armenian: choosing
+it in the settings, the եւ key, a reformed spelling put right on Space, classical
+suggestions, sliding over the եւ key, and going back to Eastern. On an iPad (A16): the larger keys,
 the key that hides the keyboard, and both ways of holding the iPad. The release
 version builds and archives for real iPhones and iPads. The keyboard keeps its
 settings in `UserDefaults`, an API Apple wants a reason for, so the app and the
@@ -137,12 +143,13 @@ keyboard each carry a privacy manifest (`PrivacyInfo.xcprivacy`) that gives reas
 `CA92.1`: read and written only by the keyboard itself. If the settings ever move
 to an App Group, the reason becomes `1C8F.1`. The keyboard used 43 MB of memory in the
 simulator; iPhones close a keyboard that uses too much, and Apple doesn't publish
-the limit.
+the limit. It holds the words of one dialect at a time: 30 MB with the Western
+ones, and no more than before after switching back to Eastern.
 
 Not checked: a real phone, the signed upload, and where the **Open Settings**
 button lands on a real phone. In the simulator it opens the main Settings page, so
-the app also names the long way round. Also not checked: the folding iPhone Duo,
-and sliding with a real finger. The simulator draws straight lines from key to key;
+the app also names the long way round. Also not checked: the folding iPhone Duo, Western Armenian on the iPad and on the
+typewriter layout, and sliding with a real finger. The simulator draws straight lines from key to key;
 a thumb does not.
 From April 2027 Apple asks for iPhone Duo screenshots from apps built with the
 iOS 27.1 SDK or later, which this Xcode uses.

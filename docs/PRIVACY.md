@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated 21 December 2026. This covers the ԱԲԳ Armenian keyboard for Mac and
+Last updated 28 December 2026. This covers the ԱԲԳ Armenian keyboard for Mac and
 for iPhone.
 
 ## In short
@@ -26,8 +26,9 @@ To make better suggestions, the keyboard remembers two things:
 - words whose correction you undid, so it stops correcting them;
 - words you type together more than once, so it can suggest the next one.
 
-They are kept as plain text in the keyboard's own storage on your device. They are
-not included in anything the developers can see.
+They are kept as plain text in the keyboard's own storage on your device, apart
+for Eastern and for Western Armenian. They are not included in anything the
+developers can see.
 
 ## Erasing it
 

@@ -68,9 +68,10 @@ struct SetupView: View {
                 } footer: {
                     // The word data's licenses ask for this credit.
                     Text("""
-                    Open source, MIT License. Spelling data: Eastern Armenian Hunspell dictionary \
-                    (MPL 1.1). Word frequencies and connections: Armenian Wikipedia and \
-                    FrequencyWords (CC BY-SA 4.0).
+                    Open source, MIT License. Spelling data: Eastern and Western Armenian \
+                    Hunspell dictionaries (MPL 1.1). Word frequencies and connections: Armenian \
+                    and Western Armenian Wikipedia, FrequencyWords and the Western Armenian \
+                    ArmTDP treebank (CC BY-SA 4.0).
                     """)
                 }
             }
