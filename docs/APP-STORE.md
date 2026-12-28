@@ -149,8 +149,9 @@ version builds and archives for real iPhones and iPads. The keyboard keeps its
 settings in `UserDefaults`, an API Apple wants a reason for, so the app and the
 keyboard each carry a privacy manifest (`PrivacyInfo.xcprivacy`) that gives reason
 `CA92.1`: read and written only by the keyboard itself. If the settings ever move
-to an App Group, the reason becomes `1C8F.1`. The keyboard used 43 MB of memory in the
-simulator; iPhones close a keyboard that uses too much, and Apple doesn't publish
+to an App Group, the reason becomes `1C8F.1`. The keyboard used 41 MB of memory in the
+simulator after a few typed words, against 45 MB before the word frequencies were
+packed into `frequencies.bin`; iPhones close a keyboard that uses too much, and Apple doesn't publish
 the limit. It holds the words of one dialect at a time: 30 MB with the Western
 ones, and no more than before after switching back to Eastern.
 
