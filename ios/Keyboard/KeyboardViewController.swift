@@ -157,9 +157,11 @@ final class KeyboardViewController: UIInputViewController {
             (bar, row) = isWide ? (30, 32) : (40, 44)
         }
         keys.isLarge = isPad
-        // An upright phone's settings are two rows taller than its keys, and a row
-        // nobody sees is a row nobody finds, so the keyboard grows while they show.
-        let total = bar + 5 * row + 2 + (panel.isHidden || isPad || isWide ? 0 : 88)
+        // The settings are taller than the keys of an upright phone or iPad, and a
+        // row nobody sees is a row nobody finds, so the keyboard grows while they
+        // show. A phone on its side has no room to grow, and scrolls them.
+        let keysHeight = bar + 5 * row + 2
+        let total = panel.isHidden || isWide ? keysHeight : max(keysHeight, 350)
         if barHeight?.constant != bar { barHeight?.constant = bar }
         if let height {
             if height.constant != total { height.constant = total }
