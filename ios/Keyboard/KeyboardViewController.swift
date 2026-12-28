@@ -110,8 +110,16 @@ final class KeyboardViewController: UIInputViewController {
 
     private func apply() {
         session.correctsWords = settings.correctsWords
-        store.layout = settings.layout.keys
-        keys.layout = settings.layout.keys
+        store.layout = settings.keys
+        keys.layout = settings.keys
+        if store.dialect != settings.dialect {
+            // The words of the other dialect take a moment to load. Until then
+            // the keys type without suggestions, and the old words are let go.
+            session.caretMoved()
+            session.speller = nil
+            store.dialect = settings.dialect
+            store.load()
+        }
         keys.clicks = settings.clicks
         keys.swipes = settings.swipes
         refresh()
@@ -149,9 +157,9 @@ final class KeyboardViewController: UIInputViewController {
             (bar, row) = isWide ? (30, 32) : (40, 44)
         }
         keys.isLarge = isPad
-        // An upright phone's settings are a row taller than its keys, and a row
+        // An upright phone's settings are two rows taller than its keys, and a row
         // nobody sees is a row nobody finds, so the keyboard grows while they show.
-        let total = bar + 5 * row + 2 + (panel.isHidden || isPad || isWide ? 0 : 46)
+        let total = bar + 5 * row + 2 + (panel.isHidden || isPad || isWide ? 0 : 88)
         if barHeight?.constant != bar { barHeight?.constant = bar }
         if let height {
             if height.constant != total { height.constant = total }

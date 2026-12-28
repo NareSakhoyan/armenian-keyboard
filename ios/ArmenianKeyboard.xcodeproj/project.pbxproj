@@ -14,6 +14,10 @@
 		0C0000000000000000000005 /* frequencies.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0B0000000000000000000005 /* frequencies.txt */; };
 		0C0000000000000000000006 /* informal.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0B0000000000000000000006 /* informal.txt */; };
 		0C0000000000000000000007 /* connections.bin in Resources */ = {isa = PBXBuildFile; fileRef = 0B0000000000000000000007 /* connections.bin */; };
+		0C0000000000000000000008 /* western-forms.dawg in Resources */ = {isa = PBXBuildFile; fileRef = 0B0000000000000000000008 /* western-forms.dawg */; };
+		0C0000000000000000000009 /* western-seen.dawg in Resources */ = {isa = PBXBuildFile; fileRef = 0B0000000000000000000009 /* western-seen.dawg */; };
+		0C000000000000000000000A /* western-frequencies.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0B000000000000000000000A /* western-frequencies.txt */; };
+		0C000000000000000000000B /* western-connections.bin in Resources */ = {isa = PBXBuildFile; fileRef = 0B000000000000000000000B /* western-connections.bin */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +52,10 @@
 		0B0000000000000000000005 /* frequencies.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = frequencies.txt; sourceTree = "<group>"; };
 		0B0000000000000000000006 /* informal.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = informal.txt; sourceTree = "<group>"; };
 		0B0000000000000000000007 /* connections.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = connections.bin; sourceTree = "<group>"; };
+		0B0000000000000000000008 /* western-forms.dawg */ = {isa = PBXFileReference; lastKnownFileType = file; path = "western-forms.dawg"; sourceTree = "<group>"; };
+		0B0000000000000000000009 /* western-seen.dawg */ = {isa = PBXFileReference; lastKnownFileType = file; path = "western-seen.dawg"; sourceTree = "<group>"; };
+		0B000000000000000000000A /* western-frequencies.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "western-frequencies.txt"; sourceTree = "<group>"; };
+		0B000000000000000000000B /* western-connections.bin */ = {isa = PBXFileReference; lastKnownFileType = file; path = "western-connections.bin"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -122,6 +130,10 @@
 				0B0000000000000000000005 /* frequencies.txt */,
 				0B0000000000000000000006 /* informal.txt */,
 				0B0000000000000000000007 /* connections.bin */,
+				0B0000000000000000000008 /* western-forms.dawg */,
+				0B0000000000000000000009 /* western-seen.dawg */,
+				0B000000000000000000000A /* western-frequencies.txt */,
+				0B000000000000000000000B /* western-connections.bin */,
 			);
 			name = Words;
 			path = ../Resources;
@@ -227,6 +239,10 @@
 				0C0000000000000000000005 /* frequencies.txt in Resources */,
 				0C0000000000000000000006 /* informal.txt in Resources */,
 				0C0000000000000000000007 /* connections.bin in Resources */,
+				0C0000000000000000000008 /* western-forms.dawg in Resources */,
+				0C0000000000000000000009 /* western-seen.dawg in Resources */,
+				0C000000000000000000000A /* western-frequencies.txt in Resources */,
+				0C000000000000000000000B /* western-connections.bin in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

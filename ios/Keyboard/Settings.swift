@@ -15,7 +15,11 @@ struct Settings: Equatable {
         }
     }
 
+    /// Eastern Armenian, or Western Armenian in the classical spelling.
+    var dialect: Dialect
     var layout: Layout
+    /// The chosen keys as the dialect writes them.
+    var keys: TouchLayout { layout.keys.speaking(dialect) }
     /// Space fixes a misspelled word.
     var correctsWords: Bool
     /// Two quick spaces after a word type «։».
@@ -27,6 +31,7 @@ struct Settings: Equatable {
 
     init(from defaults: UserDefaults = .standard) {
         swipes = defaults.object(forKey: "swipes") as? Bool ?? true
+        dialect = defaults.string(forKey: "dialect").flatMap(Dialect.init) ?? .eastern
         layout = defaults.string(forKey: "layout").flatMap(Layout.init) ?? .phonetic
         correctsWords = defaults.object(forKey: "correctsWords") as? Bool ?? true
         endsSentences = defaults.object(forKey: "endsSentences") as? Bool ?? true
@@ -34,6 +39,7 @@ struct Settings: Equatable {
     }
 
     func save(to defaults: UserDefaults = .standard) {
+        defaults.set(dialect.rawValue, forKey: "dialect")
         defaults.set(layout.rawValue, forKey: "layout")
         defaults.set(correctsWords, forKey: "correctsWords")
         defaults.set(endsSentences, forKey: "endsSentences")

@@ -1,3 +1,4 @@
+import KeyboardCore
 import UIKit
 
 /// The keyboard's settings, shown where the keys are.
@@ -9,6 +10,8 @@ final class SettingsView: UIView {
     /// The user asked, twice, to forget what the keyboard learned from them.
     var onForget: (() -> Void)?
 
+    /// In the order of `Dialect.allCases`, each named in its own spelling.
+    private let dialects = UISegmentedControl(items: ["Արևելյան · Eastern", "Արեւմտեան · Western"])
     /// In the order of `Settings.Layout.allCases`.
     private let layouts = UISegmentedControl(items: ["Հնչյունային · Phonetic", "Գրամեքենա · Typewriter"])
     private let corrects = UISwitch(), endsSentences = UISwitch(), swipes = UISwitch(), clicks = UISwitch()
@@ -28,10 +31,12 @@ final class SettingsView: UIView {
         done.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         done.setContentHuggingPriority(.required, for: .horizontal)
         done.addTarget(self, action: #selector(close), for: .touchUpInside)
+        dialects.addTarget(self, action: #selector(changed), for: .valueChanged)
         layouts.addTarget(self, action: #selector(changed), for: .valueChanged)
 
         let header = UIStackView(arrangedSubviews: [title, done])
         let rows = UIStackView(arrangedSubviews: [
+            dialects,
             layouts,
             row("Ինքնաուղղում", "Space fixes misspelled words", corrects),
             row("Երկու բացատ՝ վերջակետ", "Two quick spaces type «։»", endsSentences),
@@ -124,6 +129,7 @@ final class SettingsView: UIView {
     }
 
     private func show() {
+        dialects.selectedSegmentIndex = Dialect.allCases.firstIndex(of: settings.dialect) ?? 0
         layouts.selectedSegmentIndex = Settings.Layout.allCases.firstIndex(of: settings.layout) ?? 0
         corrects.isOn = settings.correctsWords
         endsSentences.isOn = settings.endsSentences
@@ -132,6 +138,7 @@ final class SettingsView: UIView {
     }
 
     @objc private func changed() {
+        settings.dialect = Dialect.allCases[max(dialects.selectedSegmentIndex, 0)]
         settings.layout = Settings.Layout.allCases[max(layouts.selectedSegmentIndex, 0)]
         settings.correctsWords = corrects.isOn
         settings.endsSentences = endsSentences.isOn

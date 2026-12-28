@@ -228,7 +228,7 @@ final class KeysView: UIView {
             showPreview(of: cap)
             waitForMore(on: cap, under: touch)
             // A word can only be drawn from a letter, one finger at a time.
-            if swipes, page == .letters, swiper == nil, text.count == 1, text.allSatisfy(ArmenianText.isLetter) {
+            if swipes, page == .letters, swiper == nil, SwipeKey(writing: text, middle: SwipePoint(x: 0, y: 0)) != nil {
                 lines[touch] = [touch.location(in: self)]
             }
         case .space:
@@ -260,8 +260,8 @@ final class KeysView: UIView {
             trail.path = nil
             if types, let line {
                 let keys = rows.joined().compactMap { cap -> SwipeKey? in
-                    guard case .text(let text) = cap.key, text.count == 1, let letter = text.first else { return nil }
-                    return SwipeKey(letter: letter, middle: SwipePoint(x: cap.slot.midX, y: cap.slot.midY))
+                    guard case .text(let text) = cap.key else { return nil }
+                    return SwipeKey(writing: text, middle: SwipePoint(x: cap.slot.midX, y: cap.slot.midY))
                 }
                 _ = onSwipe?(line.map { SwipePoint(x: $0.x, y: $0.y) }, keys)
             }
