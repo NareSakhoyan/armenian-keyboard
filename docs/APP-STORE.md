@@ -122,7 +122,9 @@ they are about 1,600 of the 4,000 characters allowed.
 
 ## Remaking the pictures
 
-- Icon: `swift scripts/make-app-icon.swift ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
+- Icon: `swift scripts/make-app-icon.swift ios/App/Assets.xcassets/AppIcon.appiconset`
+  draws its three looks: on white, on black for a dark Home Screen, and in greys
+  for a tinted one.
 - Screenshots: run the app on the iPhone 17 simulator and on the iPad Pro 13-inch
   one, which have the required sizes, and save the screen with
   `xcrun simctl io booted screenshot`. `xcrun simctl status_bar booted override
